@@ -1,0 +1,144 @@
+import { useEffect, useState } from "react";
+import { LogOut } from "lucide-react";
+import { toast } from "sonner";
+import { api, type User } from "@/api";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Toaster } from "@/components/ui/sonner";
+import { AuthScreen } from "@/screens/AuthScreen";
+import { NotesScreen } from "@/screens/NotesScreen";
+import { SearchScreen } from "@/screens/SearchScreen";
+import { VersesScreen } from "@/screens/VersesScreen";
+
+type Tab = "notes" | "search" | "verses";
+
+export function App() {
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [tab, setTab] = useState<Tab>("notes");
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    api
+      .me()
+      .then(async (next) => {
+        setUser(next);
+        const notes = await api.noteCount();
+        setCount(notes.count);
+      })
+      .catch(() => setUser(null));
+  }, []);
+
+  async function logout() {
+    try {
+      await api.logout();
+      setUser(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not log out");
+    }
+  }
+
+  if (user === undefined) {
+    return <main className="grid min-h-dvh place-items-center text-sm text-muted-foreground">Loading…</main>;
+  }
+  if (!user) {
+    return (
+      <>
+        <AuthScreen
+          onAuth={async (next) => {
+            setUser(next);
+            const notes = await api.noteCount().catch(() => ({ count: 0 }));
+            setCount(notes.count);
+          }}
+        />
+        <Toaster />
+      </>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-6xl flex-col overflow-hidden bg-background lg:border-x">
+      <header className="flex items-center gap-3 border-b bg-card px-3 py-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-4 lg:px-6 lg:py-3">
+        <div className="shrink-0">
+          <p className="font-serif text-lg leading-none lg:text-xl">Scribe</p>
+          <p className="text-xs text-muted-foreground">{count} notes</p>
+        </div>
+        <nav aria-label="Primary" className="hidden items-center justify-center gap-1 lg:flex">
+          <TabButton active={tab === "notes"} className="h-9 min-w-24" onClick={() => setTab("notes")}>
+            Notes
+          </TabButton>
+          <TabButton active={tab === "search"} className="h-9 min-w-24" onClick={() => setTab("search")}>
+            Search
+          </TabButton>
+          <TabButton active={tab === "verses"} className="h-9 min-w-24" onClick={() => setTab("verses")}>
+            Verses
+          </TabButton>
+        </nav>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="ml-auto lg:justify-self-end">
+              Account
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem disabled>{user.email}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void logout()}>
+              <LogOut className="size-4" />
+              Log out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+      <div className={tab === "notes" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <NotesScreen onCount={setCount} />
+      </div>
+      <div className={tab === "search" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <SearchScreen onCount={setCount} />
+      </div>
+      <div className={tab === "verses" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <VersesScreen />
+      </div>
+      <nav aria-label="Primary" className="pb-safe grid grid-cols-3 gap-1 border-t bg-card p-1 lg:hidden">
+        <TabButton active={tab === "notes"} onClick={() => setTab("notes")}>
+          Notes
+        </TabButton>
+        <TabButton active={tab === "search"} onClick={() => setTab("search")}>
+          Search
+        </TabButton>
+        <TabButton active={tab === "verses"} onClick={() => setTab("verses")}>
+          Verses
+        </TabButton>
+      </nav>
+      <Toaster />
+    </div>
+  );
+}
+
+function TabButton({
+  active,
+  children,
+  onClick,
+  className,
+}: {
+  active: boolean;
+  children: string;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant={active ? "secondary" : "ghost"}
+      aria-current={active ? "page" : undefined}
+      className={cn("h-12", className)}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  );
+}
