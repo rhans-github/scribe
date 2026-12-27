@@ -15,8 +15,6 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import bcrypt from "bcrypt";
-import { PrismaClient } from "@prisma/client";
 import { argument, ask, askHidden } from "./prompt.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -24,6 +22,11 @@ const dir = argument("--dir");
 const email = argument("--email")?.trim().toLowerCase();
 const local = process.argv.includes("--local");
 const givenUrl = argument("--database-url");
+
+// bcrypt's native loader treats --dir as node-pre-gyp's --directory option.
+process.argv = process.argv.slice(0, 2);
+const { default: bcrypt } = await import("bcrypt");
+const { PrismaClient } = await import("@prisma/client");
 
 if (!dir || !email) {
   console.error(
@@ -85,7 +88,7 @@ try {
     await prismaAfter.$disconnect();
   }
 
-  await run("npm", ["run", "import-notes", "--", "--dir", dir, "--email", email], root, env);
+  await run("npx", ["tsx", "src/import-notes.ts", "--dir", dir, "--email", email], path.join(root, "server"), env);
   console.log(`Reset complete. Sign in as ${email}.`);
 } finally {
   if (tunnel && !tunnel.killed) tunnel.kill();
@@ -138,9 +141,18 @@ function openRailwayTunnel() {
     });
     child.on("exit", (code) => {
       clearTimeout(timer);
-      reject(new Error(`Railway tunnel exited before it was ready (${code ?? "unknown"}).`));
+      const detail = tunnelError(output);
+      reject(new Error(`Railway tunnel exited before it was ready (${code ?? "unknown"}).${detail}`));
     });
   });
+}
+
+function tunnelError(text) {
+  const cleaned = text
+    .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "postgresql://***")
+    .replace(/(password\s*[:=]\s*)\S+/gi, "$1***")
+    .trim();
+  return cleaned ? `\n${cleaned}` : "";
 }
 
 function connectionUrl(text) {
