@@ -34,4 +34,11 @@ export {
 
 export { ReferenceHistory } from "./history.js";
 
-export { bookFromNotesFile, parseNotesXml, type ImportedNote } from "./notes-xml.js";
+export {
+  bookFromNotesFile,
+  encodeXml,
+  formatNotesXml,
+  notesFileName,
+  parseNotesXml,
+  type ImportedNote,
+} from "./notes-xml.js";

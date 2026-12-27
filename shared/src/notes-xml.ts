@@ -8,6 +8,32 @@ export type ImportedNote = {
   body: string;
 };
 
+/** BookNotesWriter: spaces become underscores, then the name is lowercased. */
+export function notesFileName(bookName: string): string {
+  return `${bookName.replace(/ /g, "_").toLowerCase()}.xml`;
+}
+
+export function encodeXml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/\n/g, "&#xD;\n");
+}
+
+/** Writer format used by the Java Scribe app. */
+export function formatNotesXml(notes: { chapter: number; verse: number; body: string }[]): string {
+  const blocks = notes.map(
+    (note) =>
+      `  <Note>\n    <Ref>${note.chapter}:${note.verse}</Ref>\n    <Text>${encodeXml(note.body)}</Text>\n  </Note>`,
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<Notes>\n${blocks.join("\n")}\n</Notes>\n`;
+}
+
 /** BookNotesReader: filename stem, extension removed, underscores removed, then inferBook. */
 export function bookFromNotesFile(fileName: string): CanonBook | null {
   const base = fileName.replace(/\\/g, "/").split("/").pop() ?? fileName;
@@ -15,13 +41,21 @@ export function bookFromNotesFile(fileName: string): CanonBook | null {
   return inferBook(stem.replace(/_/g, "")) ?? null;
 }
 
+function character(code: number, raw: string): string {
+  if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) return raw;
+  return String.fromCodePoint(code);
+}
+
 function decodeXml(text: string): string {
-  return text
+  const decoded = text
+    .replace(/&#x([0-9a-fA-F]+);/g, (raw, hex: string) => character(Number.parseInt(hex, 16), raw))
+    .replace(/&#([0-9]+);/g, (raw, dec: string) => character(Number.parseInt(dec, 10), raw))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
     .replace(/&amp;/g, "&");
+  return decoded.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 }
 
 /**

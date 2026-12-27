@@ -104,6 +104,22 @@ export function createApp() {
     res.json({ count });
   });
 
+  app.get("/api/notes/export", requireUser, async (req: Authed, res) => {
+    const rows = await prisma.note.findMany({
+      where: { userId: req.user!.id },
+      orderBy: [{ bookIndex: "asc" }, { chapter: "asc" }, { verse: "asc" }],
+    });
+    res.json({
+      notes: rows.map((row) => ({
+        bookIndex: row.bookIndex,
+        bookName: getBookByIndex(row.bookIndex)?.name ?? "",
+        chapter: row.chapter,
+        verse: row.verse,
+        body: row.body,
+      })),
+    });
+  });
+
   app.get("/api/notes/search", requireUser, async (req: Authed, res) => {
     const q = String(req.query.q ?? "");
     if (q.trim().length === 0) {

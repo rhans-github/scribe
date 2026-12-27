@@ -48,6 +48,24 @@ Set:
 
 The session cookie is httpOnly and, in production, `Secure`. It carries the session id signed with `SESSION_SECRET`.
 
+## Desktop scripts
+
+Download every note for an account into Java Scribe XML files:
+
+```bash
+npm run download-notes -- --email <account> --out <folder>
+```
+
+The default site is the Railway deployment, and the default folder is `Desktop\scribe-notes`. The script asks for the account password.
+
+Reset the website database, then reload notes from a folder of XML files:
+
+```bash
+npm run reset-website-db -- --dir <notes-folder> --email <account>
+```
+
+That command opens a Railway tunnel, deletes users, sessions, notes, and verses, reseeds the King James text, recreates the account, and imports the XML files. It asks for the new password and requires typing `RESET`. Add `--local` to reset the database in `server/.env` instead.
+
 ## Tests
 
 ```bash

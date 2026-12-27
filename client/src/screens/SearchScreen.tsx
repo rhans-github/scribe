@@ -101,13 +101,35 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-3 pt-3 lg:flex-row lg:gap-6 lg:px-6 lg:pb-4">
       <div className="flex shrink-0 flex-col gap-3 overflow-hidden lg:h-full lg:w-80 lg:min-h-0">
-        <Input
-          aria-label="Search notes"
-          placeholder="Search notes"
-          value={query}
-          onChange={(event) => void onQuery(event.target.value)}
-        />
-        <ScrollArea className="h-36 rounded-md border bg-card lg:h-auto lg:min-h-0 lg:flex-1">
+        <div className="flex items-center gap-2">
+          <Input
+            aria-label="Search notes"
+            placeholder="Search notes"
+            className="min-w-0 flex-1"
+            value={query}
+            onChange={(event) => void onQuery(event.target.value)}
+          />
+          <select
+            aria-label="Found verses"
+            className="h-10 max-w-[46%] shrink-0 rounded-md border border-input bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 lg:hidden"
+            disabled={results.length === 0}
+            value={selected >= 0 ? String(selected) : ""}
+            onChange={(event) => {
+              const index = Number(event.target.value);
+              const hit = results[index];
+              if (!hit) return;
+              void openHit(hit, index, true);
+            }}
+          >
+            <option value="">{results.length === 0 ? "No matches" : "Select a verse"}</option>
+            {results.map((hit, index) => (
+              <option key={`${hit.bookIndex}:${hit.chapter}:${hit.verse}`} value={String(index)}>
+                {hit.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <ScrollArea className="hidden h-36 rounded-md border bg-card lg:block lg:h-auto lg:min-h-0 lg:flex-1">
           <ul>
             {results.map((hit, index) => (
               <li key={`${hit.bookIndex}:${hit.chapter}:${hit.verse}`}>

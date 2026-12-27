@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CANON } from "./canon.js";
 import { ReferenceHistory } from "./history.js";
-import { bookFromNotesFile, parseNotesXml } from "./notes-xml.js";
+import { bookFromNotesFile, formatNotesXml, notesFileName, parseNotesXml } from "./notes-xml.js";
 import {
   formatReference,
   nextBookReference,
@@ -129,6 +129,18 @@ describe("notes", () => {
     const book = bookFromNotesFile("1_kings.xml");
     expect(book?.name).toBe("1 Kings");
     expect(bookFromNotesFile("song_of_solomon.xml")?.name).toBe("Song of Solomon");
+    expect(notesFileName("Song of Solomon")).toBe("song_of_solomon.xml");
+    expect(notesFileName("1 Kings")).toBe("1_kings.xml");
+    const written = formatNotesXml([{ chapter: 1, verse: 2, body: "required.\nSource: Ravi & Hans\n" }]);
+    expect(parseNotesXml(written, book!)).toEqual([
+      {
+        bookIndex: book!.index,
+        bookName: "1 Kings",
+        chapter: 1,
+        verse: 2,
+        body: "required.\nSource: Ravi & Hans\n",
+      },
+    ]);
     expect(bookFromNotesFile("not_a_book.xml")).toBeNull();
 
     const xml = `<?xml version="1.0"?>
@@ -148,6 +160,19 @@ was old &amp; cold
     <Text>no colon</Text>
   </Note>
 </Notes>`;
+    const withBreaks = `<Notes><Note><Ref>1:2</Ref><Text>required.&#xD;
+Source: Ravi &amp; Hans&#xD;
+</Text></Note></Notes>`;
+    expect(parseNotesXml(withBreaks, book!)).toEqual([
+      {
+        bookIndex: book!.index,
+        bookName: "1 Kings",
+        chapter: 1,
+        verse: 2,
+        body: "required.\nSource: Ravi & Hans\n",
+      },
+    ]);
+
     expect(parseNotesXml(xml, book!)).toEqual([
       {
         bookIndex: book!.index,
