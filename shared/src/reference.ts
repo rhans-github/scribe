@@ -233,6 +233,22 @@ export function parseReferenceField(input: string, key?: string): ParsedField {
   };
 }
 
+/**
+ * Mobile Backspace clears a completed book name when the cursor is within
+ * 2 characters of the end of that name, or on the space completion adds after it.
+ * Returns the text that should remain, or null when Backspace should edit normally.
+ */
+export function clearBookNameNearEnd(text: string, cursor: number): string | null {
+  const parsed = parseReferenceField(text);
+  const space = parsed.text.indexOf(" ");
+  if (space <= 0) return null;
+  const name = parsed.text.slice(0, space);
+  if (!text.startsWith(name)) return null;
+  const end = name.length;
+  if (cursor < end - 2 || cursor > end + 1) return null;
+  return text.slice(end).replace(/^ /, "");
+}
+
 /** Note.setNote strips trailing LF characters and leaves a trailing CR in place. */
 export function stripTrailingNewlines(note: string): string {
   let text = note;

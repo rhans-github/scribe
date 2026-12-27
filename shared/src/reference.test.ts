@@ -7,6 +7,7 @@ import {
   nextBookReference,
   nextChapter,
   nextVerse,
+  clearBookNameNearEnd,
   parseReferenceField,
   previousBookReference,
   previousChapter,
@@ -90,6 +91,15 @@ describe("reference field", () => {
   it("clears the field on escape and home", () => {
     expect(parseReferenceField("John 3:16", "Escape")).toEqual({ text: "", reference: null });
     expect(parseReferenceField("John 3:16", "Home")).toEqual({ text: "", reference: null });
+  });
+
+  it("clears a completed book name when the cursor is near its end", () => {
+    expect(clearBookNameNearEnd("Genesis ", 8)).toBe("");
+    expect(clearBookNameNearEnd("Genesis ", 6)).toBe("");
+    expect(clearBookNameNearEnd("Genesis 3:16", 7)).toBe("3:16");
+    expect(clearBookNameNearEnd("Genesis ", 4)).toBeNull();
+    expect(clearBookNameNearEnd("Genesis 3:16", 12)).toBeNull();
+    expect(clearBookNameNearEnd("gen", 3)).toBeNull();
   });
 });
 

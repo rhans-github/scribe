@@ -20,6 +20,7 @@ export {
   nextBookReference,
   nextChapter,
   nextVerse,
+  clearBookNameNearEnd,
   parseReferenceField,
   previousBookReference,
   previousChapter,

@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { parseReferenceField, type Reference } from "@scribe/shared";
+import { clearBookNameNearEnd, parseReferenceField, type Reference } from "@scribe/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -56,6 +56,17 @@ export function ReferenceControls({
     if (parsed.reference) onReference(parsed.reference);
   }
 
+  function clearBookNameIfNearEnd(event: { preventDefault: () => void }) {
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    const field = inputRef.current;
+    if (!field) return;
+    const cursor = field.selectionEnd ?? text.length;
+    const next = clearBookNameNearEnd(text, cursor);
+    if (next === null) return;
+    event.preventDefault();
+    apply(next);
+  }
+
   return (
     <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
       <Input
@@ -68,11 +79,16 @@ export function ReferenceControls({
         autoCorrect="off"
         spellCheck={false}
         onChange={(event) => apply(event.target.value)}
+        onBeforeInput={(event) => {
+          const inputType = (event.nativeEvent as InputEvent).inputType;
+          if (inputType === "deleteContentBackward") clearBookNameIfNearEnd(event);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Escape" || event.key === "Home") {
             event.preventDefault();
             apply(text, event.key);
           }
+          if (event.key === "Backspace") clearBookNameIfNearEnd(event);
           if (event.key === "Enter") {
             event.preventDefault();
             apply(text);
