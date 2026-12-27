@@ -124,7 +124,11 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
         </ScrollArea>
       </div>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden lg:h-full">
-        <ScriptureContext className="lg:h-auto lg:max-h-[45%] lg:min-h-0 lg:flex-1" current={current} verses={verses} />
+        <ScriptureContext
+          className="hidden lg:block lg:h-auto lg:max-h-[45%] lg:min-h-0 lg:flex-1"
+          current={current}
+          verses={verses}
+        />
         {current && (
           <p className="shrink-0 rounded-md bg-primary/10 px-3 py-2 font-serif text-sm leading-snug lg:text-base lg:leading-relaxed">
             {verseText}

@@ -90,7 +90,7 @@ export function ReferenceControls({
         </div>
       )}
       {showHistory && (
-        <div className="grid grid-cols-2 gap-1 lg:ml-auto lg:flex lg:shrink-0">
+        <div className="hidden gap-1 lg:ml-auto lg:flex lg:shrink-0">
           <Button type="button" variant="outline" size="sm" disabled={!canBack} onClick={onBack}>
             Back
           </Button>

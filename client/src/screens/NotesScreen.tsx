@@ -121,7 +121,7 @@ export function NotesScreen({ onCount }: { onCount: (count: number) => void }) {
       />
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden lg:flex-row lg:gap-6">
         <ScriptureContext
-          className="lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1"
+          className="hidden lg:block lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1"
           current={current}
           verses={verses}
           onPick={(ref) => void navigate(ref, true)}
