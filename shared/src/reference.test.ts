@@ -3,7 +3,9 @@ import { CANON } from "./canon.js";
 import { ReferenceHistory } from "./history.js";
 import { bookFromNotesFile, formatNotesXml, notesFileName, parseNotesXml } from "./notes-xml.js";
 import {
+  formatChapterVerse,
   formatReference,
+  highlightMatches,
   nextBookReference,
   nextChapter,
   nextVerse,
@@ -42,7 +44,13 @@ describe("canon navigation", () => {
     expect(nextBookReference(ref("3 John", 0, 4))).toEqual(ref("Jude", 0, 1));
     expect(previousBookReference(ref("Jude", 0, 2))).toEqual(ref("3 John", 0, 1));
     expect(nextChapter(ref("Philemon", 0, 3))).toEqual(ref("Hebrews", 1, 1));
-    expect(formatReference(ref("Jude", 0, 5))).toBe("Jude 0:5");
+    expect(formatReference(ref("Jude", 0, 5))).toBe("Jude 5");
+    expect(formatChapterVerse(ref("Jude", 0, 5))).toBe("5");
+    expect(formatChapterVerse(ref("John", 3, 16))).toBe("3:16");
+    expect(parseReferenceField("Obadiah 0:5")).toEqual({
+      text: "Obadiah 5",
+      reference: ref("Obadiah", 0, 5),
+    });
   });
 
   it("builds a window of 3 verses before and 21 after", () => {
@@ -71,6 +79,16 @@ describe("reference field", () => {
       reference: ref("Obadiah", 0, 5),
     });
     expect(parseReferenceField("Obadiah 0:5").reference).toEqual(ref("Obadiah", 0, 5));
+    expect(highlightMatches("God's love for the world", "love")).toEqual([
+      { text: "God's ", match: false },
+      { text: "love", match: true },
+      { text: " for the world", match: false },
+    ]);
+    expect(highlightMatches("Love and love", "LOVE")).toEqual([
+      { text: "Love", match: true },
+      { text: " and ", match: false },
+      { text: "love", match: true },
+    ]);
     expect(parseReferenceField("jude 26")).toEqual({
       text: "Jude 2",
       reference: ref("Jude", 0, 2),

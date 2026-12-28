@@ -20,7 +20,13 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-export function NotesScreen({ onCount }: { onCount: (count: number) => void }) {
+export function NotesScreen({
+  onCount,
+  onReference,
+}: {
+  onCount: (count: number) => void;
+  onReference: (ref: Reference) => void;
+}) {
   const history = useRef(new ReferenceHistory());
   const confirm = useDiscardConfirm();
   const [text, setText] = useState("");
@@ -47,6 +53,7 @@ export function NotesScreen({ onCount }: { onCount: (count: number) => void }) {
     setVerses(window.verses);
     setVerseText(window.current.text);
     syncHistory();
+    onReference(ref);
   }
 
   async function navigate(ref: Reference, push: boolean): Promise<boolean> {

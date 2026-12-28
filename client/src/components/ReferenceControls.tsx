@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { clearBookNameNearEnd, parseReferenceField, type Reference } from "@scribe/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -97,12 +97,12 @@ export function ReferenceControls({
       />
       {showSteppers && (
         <div className="grid grid-cols-6 gap-1 lg:flex lg:shrink-0">
-          <Step label="←B" title="Previous book" disabled={!canStep} onClick={onPreviousBook} />
-          <Step label="←C" title="Previous chapter" disabled={!canStep} onClick={onPreviousChapter} />
-          <Step label="←V" title="Previous verse" disabled={!canStep} onClick={onPreviousVerse} />
-          <Step label="V→" title="Next verse" disabled={!canStep} onClick={onNextVerse} />
-          <Step label="C→" title="Next chapter" disabled={!canStep} onClick={onNextChapter} />
-          <Step label="B→" title="Next book" disabled={!canStep} onClick={onNextBook} />
+          <Step letter="B" direction="back" title="Previous book" disabled={!canStep} onClick={onPreviousBook} />
+          <Step letter="C" direction="back" title="Previous chapter" disabled={!canStep} onClick={onPreviousChapter} />
+          <Step letter="V" direction="back" title="Previous verse" disabled={!canStep} onClick={onPreviousVerse} />
+          <Step letter="V" direction="forward" title="Next verse" disabled={!canStep} onClick={onNextVerse} />
+          <Step letter="C" direction="forward" title="Next chapter" disabled={!canStep} onClick={onNextChapter} />
+          <Step letter="B" direction="forward" title="Next book" disabled={!canStep} onClick={onNextBook} />
         </div>
       )}
       {showHistory && (
@@ -120,12 +120,14 @@ export function ReferenceControls({
 }
 
 function Step({
-  label,
+  letter,
+  direction,
   title,
   disabled,
   onClick,
 }: {
-  label: string;
+  letter: "B" | "C" | "V";
+  direction: "back" | "forward";
   title: string;
   disabled?: boolean;
   onClick?: () => void;
@@ -137,11 +139,35 @@ function Step({
       size="sm"
       title={title}
       aria-label={title}
-      className="lg:px-2.5"
+      className="h-8 px-1.5 lg:px-2"
       disabled={disabled}
       onClick={onClick}
     >
-      {label}
+      <PlayMark letter={letter} direction={direction} />
     </Button>
+  );
+}
+
+function PlayMark({ letter, direction }: { letter: "B" | "C" | "V"; direction: "back" | "forward" }) {
+  const forward = direction === "forward";
+  const maskId = useId().replace(/:/g, "");
+  const points = forward ? "3,2 25,12 3,22" : "25,2 3,12 25,22";
+  return (
+    <svg viewBox="0 0 28 24" className="h-6 w-7" aria-hidden="true">
+      <mask id={maskId}>
+        <polygon points={points} fill="white" />
+        <text
+          x={forward ? "11" : "17"}
+          y="16"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fill="black"
+        >
+          {letter}
+        </text>
+      </mask>
+      <polygon points={points} fill="currentColor" mask={`url(#${maskId})`} />
+    </svg>
   );
 }

@@ -16,7 +16,9 @@ export {
 
 export {
   compareReferences,
+  formatChapterVerse,
   formatReference,
+  highlightMatches,
   nextBookReference,
   nextChapter,
   nextVerse,

@@ -27,9 +27,20 @@ export function sameReference(a: Reference | null | undefined, b: Reference | nu
   return a.bookIndex === b.bookIndex && a.chapter === b.chapter && a.verse === b.verse;
 }
 
-/** Matches Reference.toString: "John 3:16", and "Obadiah 0:5" for a single-chapter book. */
+/** "John 3:16". A single-chapter book is "Jude 5", with the stored chapter 0 omitted. */
 export function formatReference(ref: Reference): string {
+  if (isSingleChapter(ref)) return `${ref.bookName} ${ref.verse}`;
   return `${ref.bookName} ${ref.chapter}:${ref.verse}`;
+}
+
+/** "3:16", or just the verse number for a single-chapter book. */
+export function formatChapterVerse(ref: Pick<Reference, "bookIndex" | "chapter" | "verse">): string {
+  if (isSingleChapter(ref)) return String(ref.verse);
+  return `${ref.chapter}:${ref.verse}`;
+}
+
+function isSingleChapter(ref: Pick<Reference, "bookIndex" | "chapter">): boolean {
+  return getBookByIndex(ref.bookIndex)?.singleChapter === true || ref.chapter === 0;
 }
 
 export function compareReferences(a: Reference, b: Reference): number {
@@ -190,7 +201,7 @@ export function parseReferenceField(input: string, key?: string): ParsedField {
       const right = rest.slice(colon + 1);
       if (left === "0") {
         verseSource = right;
-        shownPrefix = `${prefix}0:`;
+        shownPrefix = prefix;
       } else {
         const trimmed = constrainDigits(rest.replace(/:/g, ""), (n) => validVerse(book, 0, n));
         return { text: prefix + trimmed.value, reference: null };
@@ -247,6 +258,27 @@ export function clearBookNameNearEnd(text: string, cursor: number): string | nul
   const end = name.length;
   if (cursor < end - 2 || cursor > end + 1) return null;
   return text.slice(end).replace(/^ /, "");
+}
+
+/** Case-insensitive literal matches of a search query, keeping the original text. */
+export function highlightMatches(text: string, query: string): { text: string; match: boolean }[] {
+  const needle = query.trim();
+  if (!needle) return [{ text, match: false }];
+  const lower = text.toLowerCase();
+  const find = needle.toLowerCase();
+  const parts: { text: string; match: boolean }[] = [];
+  let index = 0;
+  while (index < text.length) {
+    const at = lower.indexOf(find, index);
+    if (at === -1) {
+      parts.push({ text: text.slice(index), match: false });
+      break;
+    }
+    if (at > index) parts.push({ text: text.slice(index, at), match: false });
+    parts.push({ text: text.slice(at, at + needle.length), match: true });
+    index = at + needle.length;
+  }
+  return parts.length > 0 ? parts : [{ text, match: false }];
 }
 
 /** Note.setNote strips trailing LF characters and leaves a trailing CR in place. */

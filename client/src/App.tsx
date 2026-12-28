@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthScreen } from "@/screens/AuthScreen";
+import { sameReference, type Reference } from "@scribe/shared";
 import { NotesScreen } from "@/screens/NotesScreen";
 import { SearchScreen } from "@/screens/SearchScreen";
 import { VersesScreen } from "@/screens/VersesScreen";
@@ -22,6 +23,11 @@ export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>("notes");
   const [count, setCount] = useState(0);
+  const [reference, setReference] = useState<Reference | null>(null);
+
+  function shareReference(next: Reference) {
+    setReference((current) => (current && sameReference(current, next) ? current : next));
+  }
 
   useEffect(() => {
     api
@@ -95,13 +101,13 @@ export function App() {
         </DropdownMenu>
       </header>
       <div className={tab === "notes" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <NotesScreen onCount={setCount} />
+        <NotesScreen onCount={setCount} onReference={shareReference} />
       </div>
       <div className={tab === "search" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <SearchScreen onCount={setCount} />
       </div>
       <div className={tab === "verses" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <VersesScreen />
+        <VersesScreen reference={reference} />
       </div>
       <nav aria-label="Primary" className="pb-safe grid grid-cols-3 gap-1 border-t bg-card p-1 lg:hidden">
         <TabButton active={tab === "notes"} onClick={() => setTab("notes")}>

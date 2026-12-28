@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { sameReference, type Reference } from "@scribe/shared";
+import { highlightMatches, sameReference, type Reference } from "@scribe/shared";
 import { toast } from "sonner";
 import { api, type SearchHit, type VerseText } from "@/api";
 import { ConfirmDialog, useDiscardConfirm } from "@/components/ConfirmDialog";
@@ -156,13 +156,11 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
             {verseText}
           </p>
         )}
-        <Textarea
-          aria-label="Search note"
-          className="min-h-0 flex-1 resize-none leading-relaxed"
-          placeholder="Select a note"
+        <HighlightedNote
+          query={query}
           value={body}
           disabled={!current}
-          onChange={(event) => setBody(event.target.value)}
+          onChange={setBody}
         />
         <div className="sticky bottom-0 shrink-0 bg-background pb-2 lg:static lg:flex lg:justify-end lg:pb-0">
           <Button type="button" className="w-full lg:w-auto lg:min-w-28" disabled={!dirty || !current} onClick={() => void save()}>
@@ -171,6 +169,58 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
         </div>
       </div>
       <ConfirmDialog open={confirm.open} onYes={() => confirm.settle(true)} onNo={() => confirm.settle(false)} />
+    </div>
+  );
+}
+
+function HighlightedNote({
+  query,
+  value,
+  disabled,
+  onChange,
+}: {
+  query: string;
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  const backdrop = useRef<HTMLDivElement>(null);
+  const parts = highlightMatches(value, query);
+  const highlighted = parts.some((part) => part.match);
+
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div
+        ref={backdrop}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-md border border-input bg-card px-3 py-2 text-base leading-relaxed break-words whitespace-pre-wrap"
+      >
+        {highlighted
+          ? parts.map((part, index) =>
+              part.match ? (
+                <mark key={index} className="rounded-sm bg-yellow-300 text-foreground">
+                  {part.text}
+                </mark>
+              ) : (
+                <span key={index}>{part.text}</span>
+              ),
+            )
+          : null}
+      </div>
+      <Textarea
+        aria-label="Search note"
+        className={`absolute inset-0 h-full min-h-0 resize-none leading-relaxed ${highlighted ? "bg-transparent text-transparent caret-foreground" : ""}`}
+        placeholder="Select a note"
+        value={value}
+        disabled={disabled}
+        onScroll={(event) => {
+          const layer = backdrop.current;
+          if (!layer) return;
+          layer.scrollTop = event.currentTarget.scrollTop;
+          layer.scrollLeft = event.currentTarget.scrollLeft;
+        }}
+        onChange={(event) => onChange(event.target.value)}
+      />
     </div>
   );
 }

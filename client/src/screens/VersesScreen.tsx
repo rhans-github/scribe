@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  formatChapterVerse,
   formatReference,
   nextBookReference,
   nextChapter,
@@ -18,11 +19,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-export function VersesScreen() {
+export function VersesScreen({ reference }: { reference: Reference | null }) {
   const [text, setText] = useState("");
   const [current, setCurrent] = useState<Reference | null>(null);
   const [countText, setCountText] = useState("2");
   const [verses, setVerses] = useState<VerseText[]>([]);
+  const countRef = useRef(countText);
+  countRef.current = countText;
 
   async function load(ref: Reference, countRaw: string) {
     const count = Number.parseInt(countRaw, 10);
@@ -36,6 +39,13 @@ export function VersesScreen() {
       toast.error(error instanceof Error ? error.message : "Could not load that passage");
     }
   }
+
+  useEffect(() => {
+    if (!reference) return;
+    void load(reference, countRef.current);
+    // The Notes page is the source of this reference. Verse count stays local.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reference]);
 
   function step(next: (ref: Reference) => Reference) {
     if (!current) return;
@@ -92,7 +102,7 @@ export function VersesScreen() {
           {verses.map((verse) => (
             <li key={`${verse.bookIndex}:${verse.chapter}:${verse.verse}`}>
               <p className="text-xs font-semibold text-muted-foreground">
-                {verse.bookName} {verse.chapter}:{verse.verse}
+                {verse.bookName} {formatChapterVerse(verse)}
               </p>
               <p className="font-serif text-base leading-relaxed lg:text-lg">{verse.text}</p>
             </li>

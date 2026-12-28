@@ -1,4 +1,4 @@
-import { sameReference, type Reference } from "@scribe/shared";
+import { formatChapterVerse, sameReference, type Reference } from "@scribe/shared";
 import type { VerseText } from "@/api";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
@@ -20,10 +20,8 @@ export function ScriptureContext({
       <ul>
         {verses.map((verse) => {
           const active = sameReference(verse, current);
-          const label =
-            verse.bookName === current.bookName
-              ? `${verse.chapter}:${verse.verse}`
-              : `${verse.bookName} ${verse.chapter}:${verse.verse}`;
+          const position = formatChapterVerse(verse);
+          const label = verse.bookName === current.bookName ? position : `${verse.bookName} ${position}`;
           return (
             <li key={`${verse.bookIndex}:${verse.chapter}:${verse.verse}`}>
               <button
