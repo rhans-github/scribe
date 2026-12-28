@@ -63,7 +63,7 @@ export function VersesScreen({ reference }: { reference: Reference | null }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3 overflow-hidden px-3 pt-3 lg:px-6 lg:pb-4">
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-hidden px-3 pt-3 lg:px-6 lg:pb-4">
       <ReferenceControls
         text={text}
         onTextChange={setText}
