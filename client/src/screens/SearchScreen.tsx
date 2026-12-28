@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { highlightMatches, sameReference, type Reference } from "@scribe/shared";
 import { toast } from "sonner";
 import { api, type SearchHit, type VerseText } from "@/api";
@@ -84,6 +84,27 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
     }
   }
 
+  function moveSelection(delta: number) {
+    if (results.length === 0) return;
+    const next =
+      selected < 0 ? (delta > 0 ? 0 : results.length - 1) : Math.min(results.length - 1, Math.max(0, selected + delta));
+    const hit = results[next];
+    if (!hit || next === selected) return;
+    void openHit(hit, next, true);
+  }
+
+  function onListKey(event: KeyboardEvent) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (results.length === 0) return;
+    event.preventDefault();
+    moveSelection(event.key === "ArrowDown" ? 1 : -1);
+  }
+
+  useEffect(() => {
+    if (selected < 0) return;
+    document.querySelector(`[data-search-hit="${selected}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
+
   async function save() {
     if (!current || !dirty) return;
     const index = selected;
@@ -108,6 +129,7 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
             className="min-w-0 flex-1"
             value={query}
             onChange={(event) => void onQuery(event.target.value)}
+            onKeyDown={onListKey}
           />
           <select
             aria-label="Found verses"
@@ -130,13 +152,29 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
           </select>
         </div>
         <ScrollArea className="hidden h-36 rounded-md border bg-card lg:block lg:h-auto lg:min-h-0 lg:flex-1">
-          <ul>
+          <ul role="listbox" aria-label="Found verses">
             {results.map((hit, index) => (
-              <li key={`${hit.bookIndex}:${hit.chapter}:${hit.verse}`}>
+              <li key={`${hit.bookIndex}:${hit.chapter}:${hit.verse}`} role="presentation">
                 <button
                   type="button"
-                  className={`w-full px-3 py-2 text-left text-sm ${index === selected ? "bg-primary/15 font-semibold" : "hover:bg-accent"}`}
+                  role="option"
+                  aria-selected={index === selected}
+                  data-search-hit={index}
+                  className={`w-full px-3 py-1.5 text-left text-sm ${index === selected ? "bg-primary/15 font-semibold" : "hover:bg-accent"}`}
                   onClick={() => void openHit(hit, index, true)}
+                  onKeyDown={(event) => {
+                    onListKey(event);
+                    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                    const next =
+                      selected < 0
+                        ? event.key === "ArrowDown"
+                          ? 0
+                          : results.length - 1
+                        : Math.min(results.length - 1, Math.max(0, selected + (event.key === "ArrowDown" ? 1 : -1)));
+                    requestAnimationFrame(() => {
+                      document.querySelector<HTMLButtonElement>(`[data-search-hit="${next}"]`)?.focus();
+                    });
+                  }}
                 >
                   {hit.label}
                 </button>
