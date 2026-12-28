@@ -37,6 +37,11 @@ export const api = {
   login: (email: string, password: string) =>
     request<User>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  changePassword: (currentPassword: string, newPassword: string, confirmPassword: string) =>
+    request<{ ok: boolean }>("/api/auth/password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+    }),
   noteCount: () => request<{ count: number }>("/api/notes/count"),
   getNote: (ref: Reference) => request<{ body: string | null }>(`/api/notes?${refQuery(ref)}`),
   saveNote: (ref: Reference, body: string) =>

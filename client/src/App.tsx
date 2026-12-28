@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LogOut } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { api, type User } from "@/api";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/sonner";
+import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { AuthScreen } from "@/screens/AuthScreen";
 import { sameReference, type Reference } from "@scribe/shared";
 import { NotesScreen } from "@/screens/NotesScreen";
@@ -24,6 +25,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>("notes");
   const [count, setCount] = useState(0);
   const [reference, setReference] = useState<Reference | null>(null);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   function shareReference(next: Reference) {
     setReference((current) => (current && sameReference(current, next) ? current : next));
@@ -93,6 +95,10 @@ export function App() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem disabled>{user.email}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setChangingPassword(true)}>
+              <KeyRound className="size-4" />
+              Change password
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void logout()}>
               <LogOut className="size-4" />
               Log out
@@ -120,6 +126,7 @@ export function App() {
           Verses
         </TabButton>
       </nav>
+      <ChangePasswordDialog open={changingPassword} onOpenChange={setChangingPassword} />
       <Toaster />
     </div>
   );

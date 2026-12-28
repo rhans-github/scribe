@@ -12,7 +12,7 @@ import {
 import { prisma } from "./prisma.js";
 import { rateLimit } from "./rate-limit.js";
 import { lookup, windowVerses } from "./scripture.js";
-import { clearSession, createSession, userFromRequest } from "./session.js";
+import { clearSession, createSession, deleteOtherSessions, userFromRequest } from "./session.js";
 
 const authLimit = rateLimit(10, 15 * 60 * 1000);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -87,6 +87,32 @@ export function createApp() {
 
   app.post("/api/auth/logout", async (req, res) => {
     await clearSession(req, res);
+    res.json({ ok: true });
+  });
+
+  app.post("/api/auth/password", authLimit, requireUser, async (req: Authed, res) => {
+    const currentPassword = String(req.body?.currentPassword ?? "");
+    const newPassword = String(req.body?.newPassword ?? "");
+    const confirmPassword = String(req.body?.confirmPassword ?? "");
+    if (newPassword.length < 8) {
+      res.status(400).json({ error: "Password must be at least 8 characters" });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      res.status(400).json({ error: "New passwords do not match" });
+      return;
+    }
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+    const matches = user ? await bcrypt.compare(currentPassword, user.passwordHash).catch(() => false) : false;
+    if (!user || !matches) {
+      res.status(401).json({ error: "Current password is incorrect" });
+      return;
+    }
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await bcrypt.hash(newPassword, 12) },
+    });
+    await deleteOtherSessions(req, user.id);
     res.json({ ok: true });
   });
 

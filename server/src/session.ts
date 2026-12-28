@@ -55,6 +55,13 @@ export async function createSession(res: Response, userId: string): Promise<void
   res.setHeader("Set-Cookie", cookieHeader(sign(id), Math.floor(SESSION_MS / 1000)));
 }
 
+export async function deleteOtherSessions(req: Request, userId: string): Promise<void> {
+  const id = verifySessionId(readCookie(req));
+  await prisma.session.deleteMany({
+    where: id ? { userId, id: { not: id } } : { userId },
+  });
+}
+
 export async function clearSession(req: Request, res: Response): Promise<void> {
   const id = verifySessionId(readCookie(req));
   if (id) await prisma.session.deleteMany({ where: { id } });
