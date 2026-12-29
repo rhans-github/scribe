@@ -6,3 +6,4 @@ dist
 client/dist
 server/dist
 shared/dist
+scripts/config.json

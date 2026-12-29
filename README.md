@@ -66,6 +66,12 @@ npm run reset-website-db -- --dir <notes-folder> --email <account>
 
 That command opens a Railway tunnel, deletes users, sessions, notes, and verses, reseeds the King James text, recreates the account, and imports the XML files. It asks for the new password and requires typing `RESET`. Add `--local` to reset the database in `server/.env` instead.
 
+A desktop window for those two commands is in `scripts/scribe_manager.py`. It remembers the email, download folder, and reset folder in `scripts/config.json`. Create or refresh the Desktop shortcut with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\create_shortcut.ps1
+```
+
 ## Tests
 
 ```bash
