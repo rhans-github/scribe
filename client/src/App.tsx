@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/sonner";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
+import { FontSizeControls } from "@/components/FontSizeControls";
+import { applyFontSize, readFontSize } from "@/fontSize";
 import { AuthScreen } from "@/screens/AuthScreen";
 import { sameReference, type Reference } from "@scribe/shared";
 import { VoiceMicButton } from "@/components/VoiceMicButton";
@@ -28,6 +30,7 @@ export function App() {
   const [count, setCount] = useState(0);
   const [reference, setReference] = useState<Reference | null>(null);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [fontSize, setFontSize] = useState(() => readFontSize());
   const notesRef = useRef<NotesVoiceHandle>(null);
   const voice = useVoiceControl({
     onJump: async (next) => {
@@ -47,6 +50,10 @@ export function App() {
   function shareReference(next: Reference) {
     setReference((current) => (current && sameReference(current, next) ? current : next));
   }
+
+  useEffect(() => {
+    applyFontSize(fontSize);
+  }, [fontSize]);
 
   useEffect(() => {
     api
@@ -105,6 +112,7 @@ export function App() {
           </TabButton>
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:justify-self-end">
+          <FontSizeControls size={fontSize} onChange={setFontSize} />
           <VoiceMicButton supported={voice.supported} mode={voice.mode} onToggle={voice.toggle} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

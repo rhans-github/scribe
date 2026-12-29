@@ -54,8 +54,42 @@ describe("spoken references", () => {
     expect(jumped("Psalm one hundred nineteen verse 105")).toBe("Psalms 119:105");
   });
 
+  it("accepts common speech mishearings and fuzzy book names", () => {
+    expect(jumped("some 23")).toBe("Psalms 23:1");
+    expect(jumped("palm 23")).toBe("Psalms 23:1");
+    expect(jumped("filet man 5")).toBe("Philemon 5");
+    expect(jumped("philamon 4")).toBe("Philemon 4");
+    expect(jumped("have a cook 2 4")).toBe("Habakkuk 2:4");
+    expect(jumped("how about cook 1 1")).toBe("Habakkuk 1:1");
+    expect(jumped("name him 1 7")).toBe("Nahum 1:7");
+    expect(jumped("stephania 3 17")).toBe("Zephaniah 3:17");
+    expect(jumped("hag eye 1 1")).toBe("Haggai 1:1");
+    expect(jumped("hey guy 2 9")).toBe("Haggai 2:9");
+    expect(jumped("malaki 3 10")).toBe("Malachi 3:10");
+    expect(jumped("golations 2 20")).toBe("Galatians 2:20");
+    expect(jumped("collisions 3 15")).toBe("Colossians 3:15");
+    expect(jumped("lesser lonians 5 16")).toBe("1 Thessalonians 5:16");
+    expect(jumped("ecclesiastis 3 1")).toBe("Ecclesiastes 3:1");
+    expect(jumped("dude around me 6 4")).toBe("Deuteronomy 6:4");
+    expect(jumped("levitical 19 18")).toBe("Leviticus 19:18");
+    expect(jumped("oh badaya 15")).toBe("Obadiah 15");
+    expect(jumped("jole 2 28")).toBe("Joel 2:28");
+    expect(jumped("famous 5 24")).toBe("Amos 5:24");
+    expect(jumped("near maya 8 10")).toBe("Nehemiah 8:10");
+    expect(jumped("easter 4 14")).toBe("Esther 4:14");
+    expect(jumped("extra 7 10")).toBe("Ezra 7:10");
+    expect(jumped("jose 6 6")).toBe("Hosea 6:6");
+    expect(jumped("galations 5 22")).toBe("Galatians 5:22");
+    expect(jumped("habbakuk 3 17")).toBe("Habakkuk 3:17");
+    expect(jumped("won corinthians 13 4")).toBe("1 Corinthians 13:4");
+    expect(jumped("to timothy 3 16")).toBe("2 Timothy 3:16");
+    expect(jumped("too samuel 7 12")).toBe("2Samuel 7:12");
+    expect(jumped("third john 4")).toBe("3 John 4");
+  });
+
   it("leaves ordinary sentences as dictation", () => {
     expect(parseSpokenReference("John said that grace is enough")).toEqual({ status: "none" });
+    expect(parseSpokenReference("some people think grace is enough")).toEqual({ status: "none" });
     expect(classifyActiveUtterance("The Lord is my shepherd")).toEqual({
       kind: "dictate",
       text: "The Lord is my shepherd",

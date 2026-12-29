@@ -133,7 +133,10 @@ export function useVoiceControl(handlers: Handlers) {
         const result = event.results[i];
         if (!result?.isFinal) continue;
         const transcript = result[0]?.transcript ?? "";
-        if (transcript.trim()) handleFinal(transcript);
+        if (transcript.trim()) {
+          console.debug("[Voice] Raw transcript:", transcript);
+          handleFinal(transcript);
+        }
       }
     };
     recognition.onerror = (event) => {

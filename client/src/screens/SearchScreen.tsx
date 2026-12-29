@@ -3,6 +3,7 @@ import { highlightMatches, sameReference, type Reference } from "@scribe/shared"
 import { toast } from "sonner";
 import { api, type SearchHit, type VerseText } from "@/api";
 import { ConfirmDialog, useDiscardConfirm } from "@/components/ConfirmDialog";
+import { CopyNoteButton } from "@/components/CopyNoteButton";
 import { ScriptureContext } from "@/components/ScriptureContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -200,8 +201,9 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
           disabled={!current}
           onChange={setBody}
         />
-        <div className="sticky bottom-0 shrink-0 bg-background pb-2 lg:static lg:flex lg:justify-end lg:pb-0">
-          <Button type="button" className="w-full lg:w-auto lg:min-w-28" disabled={!dirty || !current} onClick={() => void save()}>
+        <div className="sticky bottom-0 flex shrink-0 items-center gap-2 bg-background pb-2 lg:static lg:justify-end lg:pb-0">
+          <CopyNoteButton text={body} disabled={!current} />
+          <Button type="button" className="min-w-0 flex-1 lg:w-auto lg:flex-none lg:min-w-28" disabled={!dirty || !current} onClick={() => void save()}>
             Save
           </Button>
         </div>

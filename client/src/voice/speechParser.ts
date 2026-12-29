@@ -1,18 +1,16 @@
 import {
   firstChapter,
   formatReference,
-  inferBook,
   validChapter,
   validVerse,
   type CanonBook,
   type Reference,
 } from "@scribe/shared";
+import { matchSpokenBook, normalizeSpokenBookPhrase } from "@/voice/bookMatch";
 
 export const WAKE_WORDS = ["baruch", "baroque", "brook", "barack", "baruk", "barook"] as const;
 
 const WAKE_SET = new Set<string>(WAKE_WORDS);
-
-const NUMBERED_BOOKS = "samuel|kings|chronicles|corinthians|thessalonians|timothy|peter|john";
 
 const SMALL_NUMBERS: Record<string, number> = {
   zero: 0,
@@ -125,7 +123,8 @@ export function parseSpokenReference(utterance: string): SpokenReference {
   if (!normalized) return { status: "none" };
 
   const tokens = normalized.split(" ");
-  const matched = matchBook(tokens);
+  const bookTokens = takeBookTokens(tokens);
+  const matched = matchSpokenBook(bookTokens);
   if (!matched) return { status: "none" };
 
   const rest = tokens.slice(matched.consumed).filter((token) => token !== "chapter" && token !== "chapters" && token !== "verse" && token !== "verses");
@@ -185,28 +184,20 @@ function capitalizeSentences(text: string): string {
 function normalizeBookSpeech(utterance: string): string {
   let text = normalizeSpeech(utterance);
   text = text.replace(/^(?:please\s+)?(?:go to|goto|open|jump to|turn to|read)\s+/, "");
-  text = text.replace(/\bsongs? of (?:solomon|songs)\b/g, "song of solomon");
-  text = text.replace(/\b(?:psalm|songs?)\b/g, "psalms");
-  text = text.replace(/\b(?:phillipians|philipians)\b/g, "philippians");
-  text = text.replace(/\bphileman\b/g, "philemon");
-  text = text.replace(/\bgalations\b/g, "galatians");
-  text = text.replace(/\bhabakuk\b/g, "habakkuk");
-  text = text.replace(/\brevelations\b/g, "revelation");
-  text = text.replace(new RegExp(`\\b(?:first|1st|one)\\s+(${NUMBERED_BOOKS})\\b`, "g"), "1 $1");
-  text = text.replace(new RegExp(`\\b(?:second|2nd|two)\\s+(${NUMBERED_BOOKS})\\b`, "g"), "2 $1");
-  text = text.replace(new RegExp(`\\b(?:third|3rd|three)\\s+(${NUMBERED_BOOKS})\\b`, "g"), "3 $1");
-  text = text.replace(/(?<![123]\s)\bthessalonians\b/g, "1 thessalonians");
-  return text;
+  return normalizeSpokenBookPhrase(text);
 }
 
-function matchBook(tokens: string[]): { book: CanonBook; consumed: number } | null {
-  const max = Math.min(4, tokens.length);
-  for (let count = max; count >= 1; count--) {
-    const phrase = tokens.slice(0, count).join(" ");
-    const book = inferBook(phrase) ?? inferBook(tokens.slice(0, count).join(""));
-    if (book) return { book, consumed: count };
-  }
-  return null;
+function takeBookTokens(tokens: string[]): string[] {
+  let index = 0;
+  if (/^[123]$/.test(tokens[0] ?? "")) index = 1;
+  while (index < tokens.length && !startsChapterVerse(tokens[index] ?? "")) index += 1;
+  return tokens.slice(0, index);
+}
+
+function startsChapterVerse(token: string): boolean {
+  if (token === "chapter" || token === "chapters" || token === "verse" || token === "verses") return true;
+  if (/^\d+$/.test(token) || /^\d+:\d+$/.test(token)) return true;
+  return SMALL_NUMBERS[token] !== undefined || TENS[token] !== undefined || token === "hundred";
 }
 
 function isChapterVerseToken(token: string): boolean {
