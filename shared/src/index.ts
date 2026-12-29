@@ -42,6 +42,8 @@ export {
   encodeXml,
   formatNotesXml,
   notesFileName,
+  parseCombinedNotesXml,
   parseNotesXml,
+  type CombinedBookNotes,
   type ImportedNote,
 } from "./notes-xml.js";

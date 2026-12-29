@@ -66,7 +66,25 @@ npm run reset-website-db -- --dir <notes-folder> --email <account>
 
 That command opens a Railway tunnel, deletes users, sessions, notes, and verses, reseeds the King James text, recreates the account, and imports the XML files. It asks for the new password and requires typing `RESET`. Add `--local` to reset the database in `server/.env` instead.
 
-A desktop window for those two commands is in `scripts/scribe_manager.py`. It remembers the email, download folder, and reset folder in `scripts/config.json`. Create or refresh the Desktop shortcut with:
+Export every note to one text file in canonical order:
+
+```bash
+npm run export-notes-text -- --email <account> --out <file>
+```
+
+Export every note to one XML file in canonical order:
+
+```bash
+npm run export-notes-xml -- --email <account> --out <file>
+```
+
+Split that combined XML file into the same per-book files the download writes:
+
+```bash
+npm run split-notes-xml -- --in <combined-xml> --out <folder>
+```
+
+A desktop window for those commands is in `scripts/scribe_manager.py`. It remembers the email, download folder, and reset folder in `scripts/config.json`. The text and single-file XML exports ask where to save. Split asks for the combined file and the output folder. Create or refresh the Desktop shortcut with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\create_shortcut.ps1

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CANON } from "./canon.js";
 import { ReferenceHistory } from "./history.js";
-import { bookFromNotesFile, formatNotesXml, notesFileName, parseNotesXml } from "./notes-xml.js";
+import { bookFromNotesFile, formatNotesXml, notesFileName, parseCombinedNotesXml, parseNotesXml } from "./notes-xml.js";
 import {
   formatChapterVerse,
   formatReference,
@@ -170,6 +170,24 @@ describe("notes", () => {
       },
     ]);
     expect(bookFromNotesFile("not_a_book.xml")).toBeNull();
+    const combined = `<?xml version="1.0" encoding="UTF-8"?>
+<Notes>
+  <Book name="1 Kings">
+    <Note>
+      <Ref>1:2</Ref>
+      <Text>required.&#xD;
+Source: Ravi &amp; Hans&#xD;
+</Text>
+    </Note>
+  </Book>
+</Notes>
+`;
+    expect(parseCombinedNotesXml(combined)).toEqual([
+      {
+        book: book!,
+        notes: [{ chapter: 1, verse: 2, body: "required.\nSource: Ravi & Hans\n" }],
+      },
+    ]);
 
     const xml = `<?xml version="1.0"?>
 <Notes>

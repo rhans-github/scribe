@@ -70,8 +70,8 @@ class ScribeManager(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("Scribe Manager")
-        self.geometry("760x620")
-        self.minsize(640, 520)
+        self.geometry("980x620")
+        self.minsize(860, 520)
         if ICON_PATH.exists():
             try:
                 self.iconbitmap(default=str(ICON_PATH))
@@ -122,7 +122,7 @@ class ScribeManager(tk.Tk):
         ttk.Label(root, text="Scribe Manager", style="Header.TLabel").pack(anchor="w")
         ttk.Label(
             root,
-            text="Download notes as XML, or reset the website database from a notes folder.",
+            text="Download notes as XML, export them as text or one XML file, split that file, or reset the database.",
             style="Hint.TLabel",
         ).pack(anchor="w", pady=(2, 14))
 
@@ -147,6 +147,27 @@ class ScribeManager(tk.Tk):
             command=self._download,
         )
         self.download_btn.pack(side="left")
+        self.export_btn = ttk.Button(
+            actions,
+            text="Export Notes (Text)",
+            style="Download.TButton",
+            command=self._export_text,
+        )
+        self.export_btn.pack(side="left", padx=(10, 0))
+        self.export_xml_btn = ttk.Button(
+            actions,
+            text="Export Notes (XML)",
+            style="Download.TButton",
+            command=self._export_xml,
+        )
+        self.export_xml_btn.pack(side="left", padx=(10, 0))
+        self.split_btn = ttk.Button(
+            actions,
+            text="Split XML File",
+            style="Download.TButton",
+            command=self._split_xml,
+        )
+        self.split_btn.pack(side="left", padx=(10, 0))
         self.reset_btn = tk.Button(
             actions,
             text="Reset & Reload Database",
@@ -242,6 +263,78 @@ class ScribeManager(tk.Tk):
             "Download Notes (XML)",
             ["run", "download-notes", "--", "--email", email, "--out", out_dir],
             password,
+            send_reset=False,
+        )
+
+    def _export_text(self) -> None:
+        self._persist_now()
+        email = self.email_var.get().strip()
+        password = self.password_var.get()
+        if not email or not password:
+            self._append_log("Email and password are required.\n")
+            return
+        chosen = filedialog.asksaveasfilename(
+            title="Where should the notes text file go?",
+            defaultextension=".txt",
+            filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
+            initialfile="scribe-notes.txt",
+            initialdir=self.download_var.get().strip() or None,
+        )
+        if not chosen:
+            self._append_log("Text export cancelled.\n")
+            return
+        self._start_job(
+            "Export Notes (Text)",
+            ["run", "export-notes-text", "--", "--email", email, "--out", chosen],
+            password,
+            send_reset=False,
+        )
+
+    def _export_xml(self) -> None:
+        self._persist_now()
+        email = self.email_var.get().strip()
+        password = self.password_var.get()
+        if not email or not password:
+            self._append_log("Email and password are required.\n")
+            return
+        chosen = filedialog.asksaveasfilename(
+            title="Where should the notes XML file go?",
+            defaultextension=".xml",
+            filetypes=[("XML files", "*.xml"), ("All files", "*.*")],
+            initialfile="scribe-notes.xml",
+            initialdir=self.download_var.get().strip() or None,
+        )
+        if not chosen:
+            self._append_log("XML export cancelled.\n")
+            return
+        self._start_job(
+            "Export Notes (XML)",
+            ["run", "export-notes-xml", "--", "--email", email, "--out", chosen],
+            password,
+            send_reset=False,
+        )
+
+    def _split_xml(self) -> None:
+        self._persist_now()
+        source = filedialog.askopenfilename(
+            title="Choose the single notes XML file",
+            filetypes=[("XML files", "*.xml"), ("All files", "*.*")],
+            initialdir=self.download_var.get().strip() or None,
+        )
+        if not source:
+            self._append_log("XML split cancelled.\n")
+            return
+        out_dir = filedialog.askdirectory(
+            title="Where should the split Scribe XML files go?",
+            initialdir=self.download_var.get().strip() or None,
+        )
+        if not out_dir:
+            self._append_log("XML split cancelled.\n")
+            return
+        self._start_job(
+            "Split XML File",
+            ["run", "split-notes-xml", "--", "--in", source, "--out", out_dir],
+            "",
             send_reset=False,
         )
 
@@ -361,6 +454,9 @@ class ScribeManager(tk.Tk):
     def _set_actions_enabled(self, enabled: bool) -> None:
         state = "normal" if enabled else "disabled"
         self.download_btn.configure(state=state)
+        self.export_btn.configure(state=state)
+        self.export_xml_btn.configure(state=state)
+        self.split_btn.configure(state=state)
         self.reset_btn.configure(state=state)
 
     def _on_close(self) -> None:

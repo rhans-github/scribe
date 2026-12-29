@@ -34,6 +34,34 @@ export function formatNotesXml(notes: { chapter: number; verse: number; body: st
   return `<?xml version="1.0" encoding="UTF-8"?>\n<Notes>\n${blocks.join("\n")}\n</Notes>\n`;
 }
 
+export type CombinedBookNotes = {
+  book: CanonBook;
+  notes: { chapter: number; verse: number; body: string }[];
+};
+
+/** Combined export: <Notes><Book name="Genesis"><Note>...</Note></Book></Notes>. */
+export function parseCombinedNotesXml(xml: string): CombinedBookNotes[] {
+  const books: CombinedBookNotes[] = [];
+  const blocks = xml.match(/<Book\b[^>]*>[\s\S]*?<\/Book>/gi) ?? [];
+  for (const block of blocks) {
+    const nameMatch = /\bname\s*=\s*"([^"]*)"/i.exec(block) ?? /\bname\s*=\s*'([^']*)'/i.exec(block);
+    if (!nameMatch) continue;
+    const book = inferBook(decodeXml(nameMatch[1] ?? "").trim());
+    if (!book) {
+      throw new Error(`Unknown book in combined XML: ${decodeXml(nameMatch[1] ?? "")}`);
+    }
+    books.push({
+      book,
+      notes: parseNotesXml(block, book).map((note) => ({
+        chapter: note.chapter,
+        verse: note.verse,
+        body: note.body,
+      })),
+    });
+  }
+  return books;
+}
+
 /** BookNotesReader: filename stem, extension removed, underscores removed, then inferBook. */
 export function bookFromNotesFile(fileName: string): CanonBook | null {
   const base = fileName.replace(/\\/g, "/").split("/").pop() ?? fileName;
