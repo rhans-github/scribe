@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import tkinter as tk
+from datetime import date
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -297,16 +298,20 @@ class ScribeManager(tk.Tk):
         if not email or not password:
             self._append_log("Email and password are required.\n")
             return
+        stamp = date.today().isoformat()
         chosen = filedialog.asksaveasfilename(
             title="Where should the notes XML file go?",
             defaultextension=".xml",
             filetypes=[("XML files", "*.xml"), ("All files", "*.*")],
-            initialfile="scribe-notes.xml",
+            initialfile=f"{stamp}-scribe-notes.xml",
             initialdir=self.download_var.get().strip() or None,
         )
         if not chosen:
             self._append_log("XML export cancelled.\n")
             return
+        chosen_path = Path(chosen)
+        if not chosen_path.name.startswith(stamp):
+            chosen = str(chosen_path.with_name(f"{stamp}-{chosen_path.name}"))
         self._start_job(
             "Export Notes (XML)",
             ["run", "export-notes-xml", "--", "--email", email, "--out", chosen],

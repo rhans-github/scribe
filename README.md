@@ -84,7 +84,7 @@ Split that combined XML file into the same per-book files the download writes:
 npm run split-notes-xml -- --in <combined-xml> --out <folder>
 ```
 
-A desktop window for those commands is in `scripts/scribe_manager.py`. It remembers the email, download folder, and reset folder in `scripts/config.json`. The text and single-file XML exports ask where to save. Split asks for the combined file and the output folder. Create or refresh the Desktop shortcut with:
+A desktop window for those commands is in `scripts/scribe_manager.py`. It remembers the email, download folder, and reset folder in `scripts/config.json`. The text and single-file XML exports ask where to save. The single XML filename is prepended with the current date. Split asks for the combined file and the output folder. Create or refresh the Desktop shortcut with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\create_shortcut.ps1
