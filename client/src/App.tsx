@@ -28,6 +28,7 @@ export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>("notes");
   const [count, setCount] = useState(0);
+  const [notesEpoch, setNotesEpoch] = useState(0);
   const [reference, setReference] = useState<Reference | null>(null);
   const [changingPassword, setChangingPassword] = useState(false);
   const [fontSize, setFontSize] = useState(() => readFontSize());
@@ -49,6 +50,11 @@ export function App() {
 
   function shareReference(next: Reference) {
     setReference((current) => (current && sameReference(current, next) ? current : next));
+  }
+
+  function updateCount(next: number) {
+    setCount(next);
+    setNotesEpoch((value) => value + 1);
   }
 
   useEffect(() => {
@@ -135,10 +141,10 @@ export function App() {
         </div>
       </header>
       <div className={tab === "notes" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <NotesScreen ref={notesRef} onCount={setCount} onReference={shareReference} />
+        <NotesScreen ref={notesRef} notesEpoch={notesEpoch} onCount={updateCount} onReference={shareReference} />
       </div>
       <div className={tab === "search" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <SearchScreen onCount={setCount} />
+        <SearchScreen notesEpoch={notesEpoch} onCount={updateCount} />
       </div>
       <div className={tab === "verses" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <VersesScreen reference={reference} />

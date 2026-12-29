@@ -4,14 +4,16 @@ import { toast } from "sonner";
 import { api, type SearchHit, type VerseText } from "@/api";
 import { ConfirmDialog, useDiscardConfirm } from "@/components/ConfirmDialog";
 import { CopyNoteButton } from "@/components/CopyNoteButton";
+import { DeleteNoteButton } from "@/components/DeleteNoteButton";
 import { ScriptureContext } from "@/components/ScriptureContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 
-export function SearchScreen({ onCount }: { onCount: (count: number) => void }) {
+export function SearchScreen({ notesEpoch, onCount }: { notesEpoch: number; onCount: (count: number) => void }) {
   const confirm = useDiscardConfirm();
+  const deleteConfirm = useDiscardConfirm();
   const requestId = useRef(0);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchHit[]>([]);
@@ -22,6 +24,17 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
   const [verseText, setVerseText] = useState("");
   const dirty = body !== saved;
   const current: Reference | null = selected >= 0 ? (results[selected] ?? null) : null;
+  const queryRef = useRef(query);
+  queryRef.current = query;
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
+  useEffect(() => {
+    if (notesEpoch === 0 || dirtyRef.current || queryRef.current.trim().length === 0) return;
+    void runSearch(queryRef.current, selectedRef.current);
+  }, [notesEpoch]);
 
   function clearEditor() {
     setSelected(-1);
@@ -120,6 +133,21 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
     }
   }
 
+  async function deleteCurrent() {
+    if (!current) return;
+    const ok = await deleteConfirm.ask();
+    if (!ok) return;
+    const index = selected;
+    try {
+      const result = await api.deleteNote(current);
+      onCount(result.count);
+      toast.success("Deleted");
+      await runSearch(query, index);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not delete");
+    }
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-3 pt-3 lg:flex-row lg:gap-6 lg:px-6 lg:pb-4">
       <div className="flex shrink-0 flex-col gap-3 overflow-hidden lg:h-full lg:w-80 lg:min-h-0">
@@ -203,12 +231,19 @@ export function SearchScreen({ onCount }: { onCount: (count: number) => void }) 
         />
         <div className="sticky bottom-0 flex shrink-0 items-center gap-2 bg-background pb-2 lg:static lg:justify-end lg:pb-0">
           <CopyNoteButton text={body} disabled={!current} />
+          <DeleteNoteButton disabled={!current} onClick={() => void deleteCurrent()} />
           <Button type="button" className="min-w-0 flex-1 lg:w-auto lg:flex-none lg:min-w-28" disabled={!dirty || !current} onClick={() => void save()}>
             Save
           </Button>
         </div>
       </div>
       <ConfirmDialog open={confirm.open} onYes={() => confirm.settle(true)} onNo={() => confirm.settle(false)} />
+      <ConfirmDialog
+        open={deleteConfirm.open}
+        title="Delete this note?"
+        onYes={() => deleteConfirm.settle(true)}
+        onNo={() => deleteConfirm.settle(false)}
+      />
     </div>
   );
 }

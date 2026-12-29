@@ -49,6 +49,8 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ ...ref, body }),
     }),
+  deleteNote: (ref: Reference) =>
+    request<{ count: number }>(`/api/notes?${refQuery(ref)}`, { method: "DELETE" }),
   search: (q: string) => request<{ results: SearchHit[] }>(`/api/notes/search?q=${encodeURIComponent(q)}`),
   window: (ref: Reference, before: number, after: number) =>
     request<{ reference: Reference; current: VerseText; verses: VerseText[] }>(

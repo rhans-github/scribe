@@ -222,6 +222,24 @@ export function createApp() {
     res.json({ body, created: !existing, count });
   });
 
+  app.delete("/api/notes", requireUser, async (req: Authed, res) => {
+    const ref = readReference(req.query);
+    if (!ref) {
+      res.status(400).json({ error: "Invalid reference" });
+      return;
+    }
+    await prisma.note.deleteMany({
+      where: {
+        userId: req.user!.id,
+        bookIndex: ref.bookIndex,
+        chapter: ref.chapter,
+        verse: ref.verse,
+      },
+    });
+    const count = await prisma.note.count({ where: { userId: req.user!.id } });
+    res.json({ count });
+  });
+
   app.get("/api/scripture/window", requireUser, (req, res) => {
     const ref = readReference(req.query);
     if (!ref) {

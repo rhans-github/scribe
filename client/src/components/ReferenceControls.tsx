@@ -1,7 +1,9 @@
-import { useId, useRef } from "react";
+import { useRef, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { clearBookNameNearEnd, parseReferenceField, type Reference } from "@scribe/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 type Props = {
   text: string;
@@ -96,13 +98,42 @@ export function ReferenceControls({
         }}
       />
       {showSteppers && (
-        <div className="grid grid-cols-6 gap-1 lg:flex lg:shrink-0">
-          <Step letter="B" direction="back" title="Previous book" disabled={!canStep} onClick={onPreviousBook} />
-          <Step letter="C" direction="back" title="Previous chapter" disabled={!canStep} onClick={onPreviousChapter} />
-          <Step letter="V" direction="back" title="Previous verse" disabled={!canStep} onClick={onPreviousVerse} />
-          <Step letter="V" direction="forward" title="Next verse" disabled={!canStep} onClick={onNextVerse} />
-          <Step letter="C" direction="forward" title="Next chapter" disabled={!canStep} onClick={onNextChapter} />
-          <Step letter="B" direction="forward" title="Next book" disabled={!canStep} onClick={onNextBook} />
+        <div
+          className="flex w-full items-stretch overflow-hidden rounded-full border border-input bg-card lg:w-auto lg:shrink-0"
+          role="group"
+          aria-label="Move through Scripture"
+        >
+          <StepperGroup
+            label="B"
+            disabled={!canStep}
+            previousLabel="Previous Book"
+            nextLabel="Next Book"
+            previousIcon={<ChevronLeft className="size-4" />}
+            nextIcon={<ChevronRight className="size-4" />}
+            onPrevious={onPreviousBook}
+            onNext={onNextBook}
+          />
+          <StepperGroup
+            label="C"
+            disabled={!canStep}
+            previousLabel="Previous Chapter"
+            nextLabel="Next Chapter"
+            previousIcon={<ChevronLeft className="size-4" />}
+            nextIcon={<ChevronRight className="size-4" />}
+            onPrevious={onPreviousChapter}
+            onNext={onNextChapter}
+          />
+          <StepperGroup
+            label="V"
+            disabled={!canStep}
+            previousLabel="Previous Verse"
+            nextLabel="Next Verse"
+            previousIcon={<ChevronLeft className="size-4" />}
+            nextIcon={<ChevronRight className="size-4" />}
+            onPrevious={onPreviousVerse}
+            onNext={onNextVerse}
+            last
+          />
         </div>
       )}
       {showHistory && (
@@ -119,55 +150,63 @@ export function ReferenceControls({
   );
 }
 
-function Step({
-  letter,
-  direction,
-  title,
+function StepperGroup({
+  label,
   disabled,
-  onClick,
+  previousLabel,
+  nextLabel,
+  previousIcon,
+  nextIcon,
+  onPrevious,
+  onNext,
+  last = false,
 }: {
-  letter: "B" | "C" | "V";
-  direction: "back" | "forward";
-  title: string;
-  disabled?: boolean;
-  onClick?: () => void;
+  label: string;
+  disabled: boolean;
+  previousLabel: string;
+  nextLabel: string;
+  previousIcon: ReactNode;
+  nextIcon: ReactNode;
+  onPrevious?: () => void;
+  onNext?: () => void;
+  last?: boolean;
 }) {
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      title={title}
-      aria-label={title}
-      className="h-8 px-1.5 lg:px-2"
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <PlayMark letter={letter} direction={direction} />
-    </Button>
+    <div className={cn("flex min-w-0 flex-1 items-center lg:flex-none", !last && "border-r border-input")}>
+      <StepButton label={previousLabel} disabled={disabled} onClick={onPrevious}>
+        {previousIcon}
+      </StepButton>
+      <span className="min-w-5 px-0.5 text-center text-[11px] font-semibold tracking-wide text-muted-foreground">
+        {label}
+      </span>
+      <StepButton label={nextLabel} disabled={disabled} onClick={onNext}>
+        {nextIcon}
+      </StepButton>
+    </div>
   );
 }
 
-function PlayMark({ letter, direction }: { letter: "B" | "C" | "V"; direction: "back" | "forward" }) {
-  const forward = direction === "forward";
-  const maskId = useId().replace(/:/g, "");
-  const points = forward ? "3,2 25,12 3,22" : "25,2 3,12 25,22";
+function StepButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick?: () => void;
+  children: ReactNode;
+}) {
   return (
-    <svg viewBox="0 0 28 24" className="h-6 w-7" aria-hidden="true">
-      <mask id={maskId}>
-        <polygon points={points} fill="white" />
-        <text
-          x={forward ? "11" : "17"}
-          y="16"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="700"
-          fill="black"
-        >
-          {letter}
-        </text>
-      </mask>
-      <polygon points={points} fill="currentColor" mask={`url(#${maskId})`} />
-    </svg>
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="inline-flex h-8 flex-1 items-center justify-center text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 lg:w-8 lg:flex-none"
+    >
+      {children}
+    </button>
   );
 }

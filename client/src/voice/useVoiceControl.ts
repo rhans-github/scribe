@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { Reference } from "@scribe/shared";
+import { formatReference, type Reference } from "@scribe/shared";
 import {
   classifyActiveUtterance,
   findWakeWord,
+  parseSpokenReference,
   speechRecognitionSupported,
 } from "@/voice/speechParser";
 
@@ -134,7 +135,9 @@ export function useVoiceControl(handlers: Handlers) {
         if (!result?.isFinal) continue;
         const transcript = result[0]?.transcript ?? "";
         if (transcript.trim()) {
-          console.debug("[Voice] Raw transcript:", transcript);
+          const parsed = parseSpokenReference(transcript);
+          const label = parsed.status === "jump" ? formatReference(parsed.reference) : parsed.status;
+          console.debug("[Voice] raw:", transcript, "-> parsed:", label);
           handleFinal(transcript);
         }
       }

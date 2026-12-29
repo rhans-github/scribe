@@ -87,6 +87,23 @@ describe("spoken references", () => {
     expect(jumped("third john 4")).toBe("3 John 4");
   });
 
+  it("keeps chapter and verse apart when Chrome merges spoken digits", () => {
+    expect(jumped("Genesis 1 1")).toBe("Genesis 1:1");
+    expect(jumped("Genesis one one")).toBe("Genesis 1:1");
+    expect(jumped("Genesis won won")).toBe("Genesis 1:1");
+    expect(jumped("Exodus one one")).toBe("Exodus 1:1");
+    expect(jumped("Genesis chapter 1 verse 1")).toBe("Genesis 1:1");
+    expect(jumped("Genesis chapter one verse one")).toBe("Genesis 1:1");
+    expect(jumped("Genesis 11")).toBe("Genesis 1:1");
+    expect(jumped("Genesis chapter 11")).toBe("Genesis 11:1");
+    expect(jumped("Habakkuk 12")).toBe("Habakkuk 1:2");
+    expect(jumped("Jude 11:1")).toBe("Jude 1");
+    expect(jumped("Obadiah 11:1")).toBe("Obadiah 1");
+    expect(jumped("John to 2")).toBe("John 2:2");
+    expect(jumped("John for 16")).toBe("John 4:16");
+    expect(jumped("Psalm 23")).toBe("Psalms 23:1");
+  });
+
   it("leaves ordinary sentences as dictation", () => {
     expect(parseSpokenReference("John said that grace is enough")).toEqual({ status: "none" });
     expect(parseSpokenReference("some people think grace is enough")).toEqual({ status: "none" });

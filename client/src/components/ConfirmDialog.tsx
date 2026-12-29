@@ -32,10 +32,12 @@ export function useDiscardConfirm() {
 
 export function ConfirmDialog({
   open,
+  title = "Current note has been edited? Continue?",
   onYes,
   onNo,
 }: {
   open: boolean;
+  title?: string;
   onYes: () => void;
   onNo: () => void;
 }) {
@@ -43,7 +45,7 @@ export function ConfirmDialog({
     <AlertDialog open={open} onOpenChange={(next) => { if (!next) onNo(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Current note has been edited? Continue?</AlertDialogTitle>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={onNo}>No</AlertDialogCancel>

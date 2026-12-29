@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   formatReference,
   nextBookReference,
@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { api, type VerseText } from "@/api";
 import { ConfirmDialog, useDiscardConfirm } from "@/components/ConfirmDialog";
 import { CopyNoteButton } from "@/components/CopyNoteButton";
+import { DeleteNoteButton } from "@/components/DeleteNoteButton";
 import { ReferenceControls } from "@/components/ReferenceControls";
 import { ScriptureContext } from "@/components/ScriptureContext";
 import { Button } from "@/components/ui/button";
@@ -31,12 +32,14 @@ export type NotesVoiceHandle = {
 export const NotesScreen = forwardRef<
   NotesVoiceHandle,
   {
+    notesEpoch: number;
     onCount: (count: number) => void;
     onReference: (ref: Reference) => void;
   }
->(function NotesScreen({ onCount, onReference }, ref) {
+>(function NotesScreen({ notesEpoch, onCount, onReference }, ref) {
   const history = useRef(new ReferenceHistory());
   const confirm = useDiscardConfirm();
+  const deleteConfirm = useDiscardConfirm();
   const [text, setText] = useState("");
   const [current, setCurrent] = useState<Reference | null>(null);
   const [body, setBody] = useState("");
@@ -48,6 +51,22 @@ export const NotesScreen = forwardRef<
   const dirty = body !== saved;
   const currentRef = useRef(current);
   currentRef.current = current;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
+  useEffect(() => {
+    const ref = currentRef.current;
+    if (notesEpoch === 0 || !ref || dirtyRef.current) return;
+    let cancelled = false;
+    void api.getNote(ref).then((note) => {
+      if (cancelled || dirtyRef.current || !currentRef.current || !sameReference(currentRef.current, ref)) return;
+      setBody(note.body ?? "");
+      setSaved(note.body ?? "");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [notesEpoch]);
 
   function syncHistory() {
     setAtFront(history.current.isAtFront());
@@ -119,6 +138,23 @@ export const NotesScreen = forwardRef<
     }
   }
 
+  async function deleteCurrent() {
+    if (!current) return;
+    const ok = await deleteConfirm.ask();
+    if (!ok) return;
+    try {
+      if (saved) {
+        const result = await api.deleteNote(current);
+        onCount(result.count);
+      }
+      setBody("");
+      setSaved("");
+      toast.success("Deleted");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not delete");
+    }
+  }
+
   useImperativeHandle(ref, () => ({
     jumpTo: (next) => navigate(next, true),
     appendSpoken: (spoken) => {
@@ -182,6 +218,7 @@ export const NotesScreen = forwardRef<
           />
           <div className="sticky bottom-0 flex shrink-0 items-center gap-2 bg-background pb-2 lg:static lg:justify-end lg:pb-0">
             <CopyNoteButton text={body} disabled={!current} />
+            <DeleteNoteButton disabled={!current || (!saved && !body)} onClick={() => void deleteCurrent()} />
             <Button type="button" className="min-w-0 flex-1 lg:w-auto lg:flex-none lg:min-w-28" disabled={!dirty || !current} onClick={() => void save()}>
               Save
             </Button>
@@ -189,6 +226,12 @@ export const NotesScreen = forwardRef<
         </div>
       </div>
       <ConfirmDialog open={confirm.open} onYes={() => confirm.settle(true)} onNo={() => confirm.settle(false)} />
+      <ConfirmDialog
+        open={deleteConfirm.open}
+        title="Delete this note?"
+        onYes={() => deleteConfirm.settle(true)}
+        onNo={() => deleteConfirm.settle(false)}
+      />
     </div>
   );
 });
