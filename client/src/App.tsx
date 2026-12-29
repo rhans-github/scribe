@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyRound, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { api, type User } from "@/api";
@@ -14,9 +14,11 @@ import { Toaster } from "@/components/ui/sonner";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { AuthScreen } from "@/screens/AuthScreen";
 import { sameReference, type Reference } from "@scribe/shared";
-import { NotesScreen } from "@/screens/NotesScreen";
+import { VoiceMicButton } from "@/components/VoiceMicButton";
+import { NotesScreen, type NotesVoiceHandle } from "@/screens/NotesScreen";
 import { SearchScreen } from "@/screens/SearchScreen";
 import { VersesScreen } from "@/screens/VersesScreen";
+import { useVoiceControl } from "@/voice/useVoiceControl";
 
 type Tab = "notes" | "search" | "verses";
 
@@ -26,6 +28,21 @@ export function App() {
   const [count, setCount] = useState(0);
   const [reference, setReference] = useState<Reference | null>(null);
   const [changingPassword, setChangingPassword] = useState(false);
+  const notesRef = useRef<NotesVoiceHandle>(null);
+  const voice = useVoiceControl({
+    onJump: async (next) => {
+      setTab("notes");
+      await notesRef.current?.jumpTo(next);
+    },
+    onDictate: (spoken) => {
+      setTab("notes");
+      notesRef.current?.appendSpoken(spoken);
+    },
+    onSave: async () => {
+      setTab("notes");
+      return (await notesRef.current?.saveNote()) ?? false;
+    },
+  });
 
   function shareReference(next: Reference) {
     setReference((current) => (current && sameReference(current, next) ? current : next));
@@ -87,27 +104,30 @@ export function App() {
             Verses
           </TabButton>
         </nav>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="ml-auto lg:justify-self-end">
-              Account
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem disabled>{user.email}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setChangingPassword(true)}>
-              <KeyRound className="size-4" />
-              Change password
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void logout()}>
-              <LogOut className="size-4" />
-              Log out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="ml-auto flex items-center gap-2 lg:justify-self-end">
+          <VoiceMicButton supported={voice.supported} mode={voice.mode} onToggle={voice.toggle} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                Account
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled>{user.email}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setChangingPassword(true)}>
+                <KeyRound className="size-4" />
+                Change password
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void logout()}>
+                <LogOut className="size-4" />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </header>
       <div className={tab === "notes" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <NotesScreen onCount={setCount} onReference={shareReference} />
+        <NotesScreen ref={notesRef} onCount={setCount} onReference={shareReference} />
       </div>
       <div className={tab === "search" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <SearchScreen onCount={setCount} />

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import {
   formatReference,
   nextBookReference,
@@ -19,14 +19,21 @@ import { ScriptureContext } from "@/components/ScriptureContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { appendDictation } from "@/voice/speechParser";
 
-export function NotesScreen({
-  onCount,
-  onReference,
-}: {
-  onCount: (count: number) => void;
-  onReference: (ref: Reference) => void;
-}) {
+export type NotesVoiceHandle = {
+  jumpTo: (ref: Reference) => Promise<boolean>;
+  appendSpoken: (spoken: string) => void;
+  saveNote: () => Promise<boolean>;
+};
+
+export const NotesScreen = forwardRef<
+  NotesVoiceHandle,
+  {
+    onCount: (count: number) => void;
+    onReference: (ref: Reference) => void;
+  }
+>(function NotesScreen({ onCount, onReference }, ref) {
   const history = useRef(new ReferenceHistory());
   const confirm = useDiscardConfirm();
   const [text, setText] = useState("");
@@ -38,6 +45,8 @@ export function NotesScreen({
   const [atFront, setAtFront] = useState(true);
   const [atEnd, setAtEnd] = useState(true);
   const dirty = body !== saved;
+  const currentRef = useRef(current);
+  currentRef.current = current;
 
   function syncHistory() {
     setAtFront(history.current.isAtFront());
@@ -96,16 +105,34 @@ export function NotesScreen({
   }
 
   async function save() {
-    if (!current || !dirty) return;
+    if (!current || !dirty) return false;
     try {
       const result = await api.saveNote(current, body);
       setBody(result.body);
       setSaved(result.body);
       onCount(result.count);
+      return true;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save");
+      return false;
     }
   }
+
+  useImperativeHandle(ref, () => ({
+    jumpTo: (next) => navigate(next, true),
+    appendSpoken: (spoken) => {
+      if (!currentRef.current) {
+        toast.error("Enter a reference to start a note");
+        return;
+      }
+      setBody((note) => appendDictation(note, spoken));
+    },
+    saveNote: async () => {
+      if (!current) return false;
+      if (!dirty) return true;
+      return save();
+    },
+  }));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-3 pt-3 lg:px-6 lg:pb-4">
@@ -162,4 +189,4 @@ export function NotesScreen({
       <ConfirmDialog open={confirm.open} onYes={() => confirm.settle(true)} onNo={() => confirm.settle(false)} />
     </div>
   );
-}
+});

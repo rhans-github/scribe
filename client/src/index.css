@@ -72,3 +72,17 @@ body {
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+@keyframes voice-listening {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(30 74 56 / 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(30 74 56 / 0);
+  }
+}
+
+.voice-listening {
+  animation: voice-listening 1.4s ease-out infinite;
+}
