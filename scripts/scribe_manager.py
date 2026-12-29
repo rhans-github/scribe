@@ -24,27 +24,68 @@ CREATE_NO_WINDOW = 0x08000000
 
 
 def load_config() -> dict[str, str]:
-    empty = {"email": "", "downloadDir": "", "resetDir": ""}
+    empty = {"email": "", "downloadDir": "", "exportDir": "", "resetDir": ""}
     if not CONFIG_PATH.exists():
         return empty
     try:
         data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return empty
+    download_dir = str(data.get("downloadDir") or "")
     return {
         "email": str(data.get("email") or ""),
-        "downloadDir": str(data.get("downloadDir") or ""),
+        "downloadDir": download_dir,
+        "exportDir": str(data.get("exportDir") or download_dir),
         "resetDir": str(data.get("resetDir") or ""),
     }
 
 
-def save_config(email: str, download_dir: str, reset_dir: str) -> None:
+def save_config(email: str, download_dir: str, export_dir: str, reset_dir: str) -> None:
     payload = {
         "email": email.strip(),
         "downloadDir": download_dir.strip(),
+        "exportDir": export_dir.strip(),
         "resetDir": reset_dir.strip(),
     }
     CONFIG_PATH.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+class ToolTip:
+    def __init__(self, widget: tk.Widget, text: str) -> None:
+        self.widget = widget
+        self.text = text
+        self.tip: tk.Toplevel | None = None
+        widget.bind("<Enter>", self._show, add="+")
+        widget.bind("<Leave>", self._hide, add="+")
+        widget.bind("<ButtonPress>", self._hide, add="+")
+
+    def _show(self, _event: tk.Event | None = None) -> None:
+        if self.tip is not None or not self.text:
+            return
+        x = self.widget.winfo_rootx() + 12
+        y = self.widget.winfo_rooty() + self.widget.winfo_height() + 6
+        self.tip = tk.Toplevel(self.widget)
+        self.tip.wm_overrideredirect(True)
+        self.tip.wm_geometry(f"+{x}+{y}")
+        label = tk.Label(
+            self.tip,
+            text=self.text,
+            justify="left",
+            background="#fffdf8",
+            foreground="#1f2933",
+            relief="solid",
+            borderwidth=1,
+            font=("Segoe UI", 9),
+            padx=8,
+            pady=4,
+            wraplength=340,
+        )
+        label.pack()
+
+    def _hide(self, _event: tk.Event | None = None) -> None:
+        if self.tip is not None:
+            self.tip.destroy()
+            self.tip = None
 
 
 def find_npm() -> str:
@@ -71,8 +112,8 @@ class ScribeManager(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("Scribe Manager")
-        self.geometry("980x620")
-        self.minsize(860, 520)
+        self.geometry("980x660")
+        self.minsize(860, 560)
         if ICON_PATH.exists():
             try:
                 self.iconbitmap(default=str(ICON_PATH))
@@ -85,15 +126,17 @@ class ScribeManager(tk.Tk):
         self.log_queue: queue.Queue[str] = queue.Queue()
         self.running = False
         self.save_job: str | None = None
+        self.tooltips: list[ToolTip] = []
 
         config = load_config()
         self.email_var = tk.StringVar(value=config["email"])
         self.password_var = tk.StringVar()
         self.download_var = tk.StringVar(value=config["downloadDir"])
+        self.export_var = tk.StringVar(value=config["exportDir"])
         self.reset_var = tk.StringVar(value=config["resetDir"])
 
         self._build()
-        for var in (self.email_var, self.download_var, self.reset_var):
+        for var in (self.email_var, self.download_var, self.export_var, self.reset_var):
             var.trace_add("write", self._schedule_save)
         self.after(80, self._drain_log)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -136,8 +179,30 @@ class ScribeManager(tk.Tk):
         ttk.Label(settings, text="Password is used for this session only and is not saved.", style="Hint.TLabel").grid(
             row=2, column=1, sticky="w", pady=(0, 8)
         )
-        self._add_path_row(settings, 3, "Download directory", self.download_var, self._browse_download)
-        self._add_path_row(settings, 4, "Reset / reload directory", self.reset_var, self._browse_reset)
+        self._add_path_row(
+            settings,
+            3,
+            "Download directory",
+            self.download_var,
+            self._browse_download,
+            "Choose the folder where downloaded per-book XML notes are saved.",
+        )
+        self._add_path_row(
+            settings,
+            4,
+            "Export notes directory",
+            self.export_var,
+            self._browse_export,
+            "Choose the folder used when exporting notes as text or one XML file.",
+        )
+        self._add_path_row(
+            settings,
+            5,
+            "Reset / reload directory",
+            self.reset_var,
+            self._browse_reset,
+            "Choose the folder of XML notes used to reload the database.",
+        )
 
         actions = ttk.LabelFrame(root, text="Actions", padding=12)
         actions.pack(fill="x", pady=(14, 0))
@@ -148,6 +213,10 @@ class ScribeManager(tk.Tk):
             command=self._download,
         )
         self.download_btn.pack(side="left")
+        self._add_tooltip(
+            self.download_btn,
+            "Download every note as per-book Java Scribe XML files into the download directory.",
+        )
         self.export_btn = ttk.Button(
             actions,
             text="Export Notes (Text)",
@@ -155,6 +224,10 @@ class ScribeManager(tk.Tk):
             command=self._export_text,
         )
         self.export_btn.pack(side="left", padx=(10, 0))
+        self._add_tooltip(
+            self.export_btn,
+            "Save all notes as one text file in canonical order. The file starts in the export notes directory.",
+        )
         self.export_xml_btn = ttk.Button(
             actions,
             text="Export Notes (XML)",
@@ -162,6 +235,10 @@ class ScribeManager(tk.Tk):
             command=self._export_xml,
         )
         self.export_xml_btn.pack(side="left", padx=(10, 0))
+        self._add_tooltip(
+            self.export_xml_btn,
+            "Save all notes as one combined XML file. The filename starts with today's date, and the file starts in the export notes directory.",
+        )
         self.split_btn = ttk.Button(
             actions,
             text="Split XML File",
@@ -169,6 +246,10 @@ class ScribeManager(tk.Tk):
             command=self._split_xml,
         )
         self.split_btn.pack(side="left", padx=(10, 0))
+        self._add_tooltip(
+            self.split_btn,
+            "Split a combined notes XML file into the same per-book files the download writes.",
+        )
         self.reset_btn = tk.Button(
             actions,
             text="Reset & Reload Database",
@@ -184,6 +265,10 @@ class ScribeManager(tk.Tk):
             cursor="hand2",
         )
         self.reset_btn.pack(side="left", padx=(10, 0))
+        self._add_tooltip(
+            self.reset_btn,
+            "Wipe the website database and reload notes from the reset / reload directory. You will be asked to confirm first.",
+        )
 
         log_frame = ttk.LabelFrame(root, text="Status / Log", padding=8)
         log_frame.pack(fill="both", expand=True, pady=(14, 0))
@@ -222,15 +307,35 @@ class ScribeManager(tk.Tk):
         label: str,
         variable: tk.StringVar,
         browse,
+        tooltip: str,
     ) -> None:
         ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
         ttk.Entry(parent, textvariable=variable).grid(row=row, column=1, sticky="ew", pady=4)
-        ttk.Button(parent, text="Browse...", command=browse).grid(row=row, column=2, padx=(8, 0), pady=4)
+        browse_btn = ttk.Button(parent, text="Browse...", command=browse)
+        browse_btn.grid(row=row, column=2, padx=(8, 0), pady=4)
+        self._add_tooltip(browse_btn, tooltip)
+
+    def _add_tooltip(self, widget: tk.Widget, text: str) -> None:
+        self.tooltips.append(ToolTip(widget, text))
+
+    def _export_start_dir(self) -> str | None:
+        return self.export_var.get().strip() or self.download_var.get().strip() or None
+
+    def _remember_export_path(self, chosen: str) -> None:
+        folder = str(Path(chosen).resolve().parent)
+        if folder:
+            self.export_var.set(folder)
+            self._persist_now()
 
     def _browse_download(self) -> None:
         chosen = filedialog.askdirectory(title="Choose download directory", initialdir=self.download_var.get() or None)
         if chosen:
             self.download_var.set(chosen)
+
+    def _browse_export(self) -> None:
+        chosen = filedialog.askdirectory(title="Choose export notes directory", initialdir=self._export_start_dir())
+        if chosen:
+            self.export_var.set(chosen)
 
     def _browse_reset(self) -> None:
         chosen = filedialog.askdirectory(title="Choose reset / reload directory", initialdir=self.reset_var.get() or None)
@@ -244,7 +349,7 @@ class ScribeManager(tk.Tk):
 
     def _save_settings(self) -> None:
         self.save_job = None
-        save_config(self.email_var.get(), self.download_var.get(), self.reset_var.get())
+        save_config(self.email_var.get(), self.download_var.get(), self.export_var.get(), self.reset_var.get())
 
     def _persist_now(self) -> None:
         if self.save_job is not None:
@@ -279,11 +384,12 @@ class ScribeManager(tk.Tk):
             defaultextension=".txt",
             filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
             initialfile="scribe-notes.txt",
-            initialdir=self.download_var.get().strip() or None,
+            initialdir=self._export_start_dir(),
         )
         if not chosen:
             self._append_log("Text export cancelled.\n")
             return
+        self._remember_export_path(chosen)
         self._start_job(
             "Export Notes (Text)",
             ["run", "export-notes-text", "--", "--email", email, "--out", chosen],
@@ -304,7 +410,7 @@ class ScribeManager(tk.Tk):
             defaultextension=".xml",
             filetypes=[("XML files", "*.xml"), ("All files", "*.*")],
             initialfile=f"{stamp}-scribe-notes.xml",
-            initialdir=self.download_var.get().strip() or None,
+            initialdir=self._export_start_dir(),
         )
         if not chosen:
             self._append_log("XML export cancelled.\n")
@@ -312,6 +418,7 @@ class ScribeManager(tk.Tk):
         chosen_path = Path(chosen)
         if not chosen_path.name.startswith(stamp):
             chosen = str(chosen_path.with_name(f"{stamp}-{chosen_path.name}"))
+        self._remember_export_path(chosen)
         self._start_job(
             "Export Notes (XML)",
             ["run", "export-notes-xml", "--", "--email", email, "--out", chosen],
@@ -324,7 +431,7 @@ class ScribeManager(tk.Tk):
         source = filedialog.askopenfilename(
             title="Choose the single notes XML file",
             filetypes=[("XML files", "*.xml"), ("All files", "*.*")],
-            initialdir=self.download_var.get().strip() or None,
+            initialdir=self._export_start_dir(),
         )
         if not source:
             self._append_log("XML split cancelled.\n")
