@@ -75,7 +75,10 @@ export function ReferenceControls({
       <Input
         ref={inputRef}
         value={text}
-        className={cn("min-w-0", notesNav ? "w-[60%] shrink" : "lg:w-auto lg:max-w-sm lg:flex-1")}
+        className={cn(
+          "min-w-0",
+          notesNav ? "flex-1 lg:w-[30%] lg:flex-none lg:shrink-0" : "lg:w-auto lg:max-w-sm lg:flex-1",
+        )}
         aria-label="Scripture reference"
         placeholder="John 3:16"
         autoCapitalize="none"
@@ -131,6 +134,7 @@ export function ReferenceControls({
           <StepperGroup
             label="C"
             compact
+            narrow
             disabled={!canStep}
             previousLabel="Previous Chapter"
             nextLabel="Next Chapter"
@@ -142,6 +146,7 @@ export function ReferenceControls({
           <StepperGroup
             label="B"
             compact
+            narrow
             last
             disabled={!canStep}
             previousLabel="Previous Book"
@@ -233,6 +238,7 @@ export function StepperGroup({
   onNext,
   last = false,
   compact = false,
+  narrow = false,
 }: {
   label: string;
   disabled: boolean;
@@ -244,6 +250,7 @@ export function StepperGroup({
   onNext?: () => void;
   last?: boolean;
   compact?: boolean;
+  narrow?: boolean;
 }) {
   return (
     <div
@@ -253,13 +260,18 @@ export function StepperGroup({
         !last && "border-r border-input",
       )}
     >
-      <StepButton label={previousLabel} disabled={disabled} compact={compact} onClick={onPrevious}>
+      <StepButton label={previousLabel} disabled={disabled} compact={compact} narrow={narrow} onClick={onPrevious}>
         {previousIcon}
       </StepButton>
-      <span className="min-w-5 px-0.5 text-center text-[11px] font-semibold tracking-wide text-muted-foreground">
+      <span
+        className={cn(
+          "text-center text-[11px] font-semibold tracking-wide text-muted-foreground",
+          narrow ? "min-w-3.5 px-0 lg:min-w-5 lg:px-0.5" : "min-w-5 px-0.5",
+        )}
+      >
         {label}
       </span>
-      <StepButton label={nextLabel} disabled={disabled} compact={compact} onClick={onNext}>
+      <StepButton label={nextLabel} disabled={disabled} compact={compact} narrow={narrow} onClick={onNext}>
         {nextIcon}
       </StepButton>
     </div>
@@ -271,6 +283,7 @@ export function StepButton({
   disabled,
   onClick,
   compact = false,
+  narrow = false,
   className,
   children,
 }: {
@@ -278,6 +291,7 @@ export function StepButton({
   disabled: boolean;
   onClick?: () => void;
   compact?: boolean;
+  narrow?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -290,7 +304,7 @@ export function StepButton({
       onClick={onClick}
       className={cn(
         "inline-flex h-8 items-center justify-center text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
-        compact ? "w-8 flex-none" : "flex-1 lg:w-8 lg:flex-none",
+        narrow ? "w-6 flex-none lg:w-8" : compact ? "w-8 flex-none" : "flex-1 lg:w-8 lg:flex-none",
         className,
       )}
     >

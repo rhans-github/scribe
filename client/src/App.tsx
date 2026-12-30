@@ -102,9 +102,12 @@ export function App() {
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-background">
       <header className="flex items-center gap-3 border-b bg-card px-3 py-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-4 lg:px-6 lg:py-3">
-        <div className="shrink-0">
-          <p className="font-serif text-lg leading-none lg:text-xl">Scribe</p>
-          <p className="text-xs text-muted-foreground">{count} notes</p>
+        <div className="flex shrink-0 items-center gap-2">
+          <img src="/scribe.png" alt="" className="size-8 lg:size-9" />
+          <div>
+            <p className="font-serif text-lg leading-none lg:text-xl">Scribe</p>
+            <p className="text-xs text-muted-foreground">{count} notes</p>
+          </div>
         </div>
         <nav aria-label="Primary" className="hidden items-center justify-center gap-1 lg:flex">
           <TabButton active={tab === "notes"} className="h-9 min-w-24" onClick={() => setTab("notes")}>

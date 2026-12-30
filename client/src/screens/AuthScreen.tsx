@@ -28,7 +28,8 @@ export function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-8">
       <Card className="w-full max-w-sm">
-        <CardHeader>
+        <CardHeader className="items-center text-center">
+          <img src="/scribe.png" alt="" className="mb-1 size-16" />
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Scribe</p>
           <CardTitle>{mode === "login" ? "Sign in" : "Create an account"}</CardTitle>
         </CardHeader>
