@@ -22,6 +22,7 @@ type Props = {
   canForward?: boolean;
   onBack?: () => void;
   onForward?: () => void;
+  notesNav?: boolean;
 };
 
 export function ReferenceControls({
@@ -41,6 +42,7 @@ export function ReferenceControls({
   canForward = false,
   onBack,
   onForward,
+  notesNav = false,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -69,12 +71,11 @@ export function ReferenceControls({
     apply(next);
   }
 
-  return (
-    <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
+  const referenceField = (
       <Input
         ref={inputRef}
         value={text}
-        className="min-w-0 lg:w-auto lg:max-w-sm lg:flex-1"
+        className={cn("min-w-0", notesNav ? "w-[60%] shrink" : "lg:w-auto lg:max-w-sm lg:flex-1")}
         aria-label="Scripture reference"
         placeholder="John 3:16"
         autoCapitalize="none"
@@ -97,6 +98,77 @@ export function ReferenceControls({
           }
         }}
       />
+  );
+
+  if (notesNav) {
+    return (
+      <div className="flex items-center gap-1 lg:gap-2">
+        <StepButton
+          label="Previous Verse"
+          disabled={!canStep}
+          compact
+          className="rounded-md border border-input bg-card"
+          onClick={onPreviousVerse}
+        >
+          <ChevronLeft className="size-4" />
+        </StepButton>
+        {referenceField}
+        <StepButton
+          label="Next Verse"
+          disabled={!canStep}
+          compact
+          className="rounded-md border border-input bg-card"
+          onClick={onNextVerse}
+        >
+          <ChevronRight className="size-4" />
+        </StepButton>
+        <div className="hidden lg:block lg:w-8 lg:shrink-0" aria-hidden="true" />
+        <div
+          className="flex w-fit shrink-0 items-stretch overflow-hidden rounded-full border border-input bg-card"
+          role="group"
+          aria-label="Move through Scripture"
+        >
+          <StepperGroup
+            label="C"
+            compact
+            disabled={!canStep}
+            previousLabel="Previous Chapter"
+            nextLabel="Next Chapter"
+            previousIcon={<ChevronLeft className="size-4" />}
+            nextIcon={<ChevronRight className="size-4" />}
+            onPrevious={onPreviousChapter}
+            onNext={onNextChapter}
+          />
+          <StepperGroup
+            label="B"
+            compact
+            last
+            disabled={!canStep}
+            previousLabel="Previous Book"
+            nextLabel="Next Book"
+            previousIcon={<ChevronLeft className="size-4" />}
+            nextIcon={<ChevronRight className="size-4" />}
+            onPrevious={onPreviousBook}
+            onNext={onNextBook}
+          />
+        </div>
+        {showHistory && (
+          <div className="hidden gap-1 lg:ml-auto lg:flex lg:shrink-0">
+            <Button type="button" variant="outline" size="sm" disabled={!canBack} onClick={onBack}>
+              Back
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={!canForward} onClick={onForward}>
+              Forward
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
+      {referenceField}
       {showSteppers && (
         <div
           className="flex w-full items-stretch overflow-hidden rounded-full border border-input bg-card lg:w-auto lg:shrink-0"
@@ -150,7 +222,7 @@ export function ReferenceControls({
   );
 }
 
-function StepperGroup({
+export function StepperGroup({
   label,
   disabled,
   previousLabel,
@@ -160,6 +232,7 @@ function StepperGroup({
   onPrevious,
   onNext,
   last = false,
+  compact = false,
 }: {
   label: string;
   disabled: boolean;
@@ -170,31 +243,42 @@ function StepperGroup({
   onPrevious?: () => void;
   onNext?: () => void;
   last?: boolean;
+  compact?: boolean;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-1 items-center lg:flex-none", !last && "border-r border-input")}>
-      <StepButton label={previousLabel} disabled={disabled} onClick={onPrevious}>
+    <div
+      className={cn(
+        "flex min-w-0 items-center",
+        compact ? "flex-none" : "flex-1 lg:flex-none",
+        !last && "border-r border-input",
+      )}
+    >
+      <StepButton label={previousLabel} disabled={disabled} compact={compact} onClick={onPrevious}>
         {previousIcon}
       </StepButton>
       <span className="min-w-5 px-0.5 text-center text-[11px] font-semibold tracking-wide text-muted-foreground">
         {label}
       </span>
-      <StepButton label={nextLabel} disabled={disabled} onClick={onNext}>
+      <StepButton label={nextLabel} disabled={disabled} compact={compact} onClick={onNext}>
         {nextIcon}
       </StepButton>
     </div>
   );
 }
 
-function StepButton({
+export function StepButton({
   label,
   disabled,
   onClick,
+  compact = false,
+  className,
   children,
 }: {
   label: string;
   disabled: boolean;
   onClick?: () => void;
+  compact?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -204,7 +288,11 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex h-8 flex-1 items-center justify-center text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 lg:w-8 lg:flex-none"
+      className={cn(
+        "inline-flex h-8 items-center justify-center text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
+        compact ? "w-8 flex-none" : "flex-1 lg:w-8 lg:flex-none",
+        className,
+      )}
     >
       {children}
     </button>

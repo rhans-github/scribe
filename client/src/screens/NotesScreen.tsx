@@ -173,23 +173,26 @@ export const NotesScreen = forwardRef<
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-3 pt-3 lg:px-6 lg:pb-4">
-      <ReferenceControls
-        text={text}
-        onTextChange={setText}
-        onReference={(ref) => void navigate(ref, true)}
-        canStep={current !== null}
-        onPreviousBook={() => step(previousBookReference)}
-        onPreviousChapter={() => step(previousChapter)}
-        onPreviousVerse={() => step(previousVerse)}
-        onNextVerse={() => step(nextVerse)}
-        onNextChapter={() => step(nextChapter)}
-        onNextBook={() => step(nextBookReference)}
-        showHistory
-        canBack={!atFront}
-        canForward={!atEnd}
-        onBack={() => void travel("back")}
-        onForward={() => void travel("forward")}
-      />
+      <div>
+        <ReferenceControls
+          text={text}
+          onTextChange={setText}
+          onReference={(ref) => void navigate(ref, true)}
+          notesNav
+          canStep={current !== null}
+          onPreviousBook={() => step(previousBookReference)}
+          onPreviousChapter={() => step(previousChapter)}
+          onPreviousVerse={() => step(previousVerse)}
+          onNextVerse={() => step(nextVerse)}
+          onNextChapter={() => step(nextChapter)}
+          onNextBook={() => step(nextBookReference)}
+          showHistory
+          canBack={!atFront}
+          canForward={!atEnd}
+          onBack={() => void travel("back")}
+          onForward={() => void travel("forward")}
+        />
+      </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden lg:flex-row lg:gap-6">
         <ScriptureContext
           className="hidden lg:block lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1"
@@ -204,19 +207,19 @@ export const NotesScreen = forwardRef<
           )}
         >
           {current && (
-            <p className="shrink-0 rounded-md bg-primary/10 px-3 py-2 font-serif text-sm leading-snug lg:text-base lg:leading-relaxed">
+            <p className="order-2 shrink-0 rounded-md bg-primary/10 px-3 py-2 font-serif text-sm leading-snug lg:order-1 lg:text-base lg:leading-relaxed">
               {verseText}
             </p>
           )}
           <Textarea
             aria-label="Note"
-            className="min-h-0 flex-1 resize-none leading-relaxed"
+            className="order-1 min-h-0 flex-1 resize-none leading-relaxed lg:order-2"
             placeholder={current ? "Write a note for this verse" : "Enter a reference to start a note"}
             value={body}
             disabled={!current}
             onChange={(event) => setBody(event.target.value)}
           />
-          <div className="sticky bottom-0 flex shrink-0 items-center gap-2 bg-background pb-2 lg:static lg:justify-end lg:pb-0">
+          <div className="order-3 sticky bottom-0 flex shrink-0 items-center gap-2 bg-background pb-2 lg:static lg:justify-end lg:pb-0">
             <CopyNoteButton text={body} disabled={!current} />
             <DeleteNoteButton disabled={!current || (!saved && !body)} onClick={() => void deleteCurrent()} />
             <Button type="button" className="min-w-0 flex-1 lg:w-auto lg:flex-none lg:min-w-28" disabled={!dirty || !current} onClick={() => void save()}>

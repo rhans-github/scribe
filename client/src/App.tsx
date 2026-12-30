@@ -149,14 +149,14 @@ export function App() {
       <div className={tab === "verses" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <VersesScreen reference={reference} />
       </div>
-      <nav aria-label="Primary" className="pb-safe grid grid-cols-3 gap-1 border-t bg-card p-1 lg:hidden">
-        <TabButton active={tab === "notes"} onClick={() => setTab("notes")}>
+      <nav aria-label="Primary" className="pb-safe grid grid-cols-3 gap-0.5 border-t bg-card px-1 py-0.5 lg:hidden">
+        <TabButton active={tab === "notes"} className="h-9 text-sm" onClick={() => setTab("notes")}>
           Notes
         </TabButton>
-        <TabButton active={tab === "search"} onClick={() => setTab("search")}>
+        <TabButton active={tab === "search"} className="h-9 text-sm" onClick={() => setTab("search")}>
           Search
         </TabButton>
-        <TabButton active={tab === "verses"} onClick={() => setTab("verses")}>
+        <TabButton active={tab === "verses"} className="h-9 text-sm" onClick={() => setTab("verses")}>
           Verses
         </TabButton>
       </nav>
