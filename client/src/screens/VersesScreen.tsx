@@ -71,6 +71,7 @@ export function VersesScreen({ reference }: { reference: Reference | null }) {
           if (current && sameReference(current, ref)) return;
           void load(ref, countText);
         }}
+        notesNav
         canStep={current !== null}
         onPreviousBook={() => step(previousBookReference)}
         onPreviousChapter={() => step(previousChapter)}
