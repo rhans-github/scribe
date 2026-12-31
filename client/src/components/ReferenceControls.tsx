@@ -61,7 +61,6 @@ export function ReferenceControls({
   }
 
   function clearBookNameIfNearEnd(event: { preventDefault: () => void }) {
-    if (!window.matchMedia("(max-width: 1023px)").matches) return;
     const field = inputRef.current;
     if (!field) return;
     const cursor = field.selectionEnd ?? text.length;

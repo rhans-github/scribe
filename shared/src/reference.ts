@@ -245,7 +245,7 @@ export function parseReferenceField(input: string, key?: string): ParsedField {
 }
 
 /**
- * Mobile Backspace clears a completed book name when the cursor is within
+ * Backspace clears a completed book name when the cursor is within
  * 2 characters of the end of that name, or on the space completion adds after it.
  * Returns the text that should remain, or null when Backspace should edit normally.
  */
