@@ -1,4 +1,5 @@
 import {
+  CANON,
   firstChapter,
   getBookByIndex,
   inferBook,
@@ -249,12 +250,19 @@ export function parseReferenceField(input: string, key?: string): ParsedField {
  * 2 characters of the end of that name, or on the space completion adds after it.
  * Returns the text that should remain, or null when Backspace should edit normally.
  */
+function completedBookName(canonical: string): string | null {
+  let match: string | null = null;
+  for (const book of CANON) {
+    const name = book.name;
+    if (canonical !== name && !canonical.startsWith(`${name} `)) continue;
+    if (match === null || name.length > match.length) match = name;
+  }
+  return match;
+}
+
 export function clearBookNameNearEnd(text: string, cursor: number): string | null {
-  const parsed = parseReferenceField(text);
-  const space = parsed.text.indexOf(" ");
-  if (space <= 0) return null;
-  const name = parsed.text.slice(0, space);
-  if (!text.startsWith(name)) return null;
+  const name = completedBookName(parseReferenceField(text).text);
+  if (!name || !text.startsWith(name)) return null;
   const end = name.length;
   if (cursor < end - 2 || cursor > end + 1) return null;
   return text.slice(end).replace(/^ /, "");

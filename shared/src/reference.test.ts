@@ -118,6 +118,12 @@ describe("reference field", () => {
     expect(clearBookNameNearEnd("Genesis ", 4)).toBeNull();
     expect(clearBookNameNearEnd("Genesis 3:16", 12)).toBeNull();
     expect(clearBookNameNearEnd("gen", 3)).toBeNull();
+    expect(clearBookNameNearEnd("1 John 3:16", "1 John".length)).toBe("3:16");
+    expect(clearBookNameNearEnd("1 John ", "1 John".length)).toBe("");
+    expect(clearBookNameNearEnd("1 John 3:16", 1)).toBeNull();
+    expect(clearBookNameNearEnd("1 Timothy 1:2", "1 Timothy".length)).toBe("1:2");
+    expect(clearBookNameNearEnd("Song of Solomon 1:1", "Song of Solomon".length)).toBe("1:1");
+    expect(clearBookNameNearEnd("2 John 5", "2 John".length)).toBe("5");
   });
 });
 
