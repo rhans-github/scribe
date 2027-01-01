@@ -155,7 +155,7 @@ export function SearchScreen({ notesEpoch, onCount }: { notesEpoch: number; onCo
           <Input
             aria-label="Search notes"
             placeholder="Search notes"
-            className="min-w-0 flex-1"
+            className="min-w-0 flex-1 focus-visible:ring-inset"
             value={query}
             onChange={(event) => void onQuery(event.target.value)}
             onKeyDown={onListKey}
